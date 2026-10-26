@@ -709,7 +709,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none}   /* (no pu
         <button class="btn" id="dropBtn" type="button" title="Play your DJ drop now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lbl">Drop</span></button>
         <button class="toggle" id="autoBtn" type="button" aria-pressed="true" title="Auto mix: beat-mix songs that match, fade the rest"><i></i>Auto mix</button>
         <button class="toggle" id="instBtn" type="button" aria-pressed="false" title="Instrumental only: every song and mix plays without vocals"><i></i>Instrumental only</button>
-        <select class="beatsel" id="beatSel" aria-label="Auto mix length" title="How many beats both songs ride together in each auto mix"><option value="96">96 beats</option><option value="64">64 beats</option><option value="48">48 beats</option><option value="32">32 beats</option><option value="16">16 beats</option><option value="8">8 beats</option><option value="0">No mix · just fade</option></select>
+        <select class="beatsel" id="beatSel" aria-label="Auto mix length" title="How many beats both songs ride together in each auto mix"><option value="216">216 beats</option><option value="150">150 beats</option><option value="120">120 beats</option><option value="96">96 beats</option><option value="64">64 beats</option><option value="48">48 beats</option><option value="32">32 beats</option><option value="16">16 beats</option><option value="8">8 beats</option><option value="0">No mix · just fade</option></select>
         <button class="vb shuf" id="shufBtn" type="button" aria-pressed="false" aria-label="Shuffle" title="Shuffle: random order (off = best mixes first)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3M18 15l3 3-3 3M3 18h3c1.7 0 3-1.3 4.2-3M21 6h-3c-1.7 0-3 1.3-4.2 3M18 3l3 3-3 3"/></svg><span class="lbl">Shuffle</span></button>
         <button class="vb rep" id="repBtn" type="button" aria-pressed="true" aria-label="Repeat all" title="Repeat all: start the list over when it ends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H4M7 21l-3-3 3-3"/></svg><span class="lbl">Repeat</span></button>
         <button class="vb vox" id="voxBtn" type="button" aria-pressed="false" aria-label="Vocals off" title="Vocals off: play songs and mixes without vocals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.4 2.3M12 18v3M3 3l18 18"/></svg></button>
@@ -781,9 +781,9 @@ function toast(msg, ms = 3800) { // a short note at the bottom: tap it (or its �
 
 /* ---------- settings ---------- */
 const DROP_LINES = [[1, "Gonna make your body rock, rock, rock. It's going down!"], [2, "DJ Stylez throwing it down"], [3, "DJ Stylez, rock rock rock"], [4, "Your beat calibration and adrenaline… You ready? Oh, I'm ready! (take 3)"], [5, "Your planet is being rocked by the sounds of DJ Stylez"], [6, "That's my man DJ Stylez, throwing down"], [7, "Your beat calibration and adrenaline… You ready? Oh, I'm ready! (take 2)"]];
-const S = Object.assign({ automix: true, mixBeats: 96, style: "vocal", flavor: "surprise", mixSpot: "smart", maxStretch: 3, nextMode: "order", loop: true, easeBack: true, bassSwap: true,
+const S = Object.assign({ automix: true, mixBeats: 150, extras: "every", style: "vocal", flavor: "surprise", mixSpot: "smart", maxStretch: 3, nextMode: "order", loop: true, easeBack: true, bassSwap: true,
   dropEvery: 2, dropVoice: "rocko", dropOn: [1, 2, 3, 4, 5, 6, 7], dropHorn: true, drops: [], vol: 0.8, muted: false, plSort: "bpm", normalize: true, novocals: false, clean: false, cleanUnscanned: "novocal", cleanHow: "drop" }, lsGet("cb.settings") || {});
-if (![96, 64, 48, 32, 24, 16, 8].includes(S.mixBeats)) S.mixBeats = 64;
+if (![216, 150, 120, 96, 64, 48, 32, 24, 16, 8].includes(S.mixBeats)) S.mixBeats = 150;
 if (!S.mixExt) { if (S.mixBeats === 32) S.mixBeats = 64; S.mixExt = 1; }
 if (S.mixExt < 2) { if (S.mixBeats === 64) S.mixBeats = 96; S.mixExt = 2; }   // (10.33, Tony: "the mix in needs more energy and mix time": 96 beats of both songs together by default)   // the extended beat mix: 64 beats of both songs together by default
 if (!S.cleanLevel) S.cleanLevel = "standard"; if (!S.unmatched) S.unmatched = "play";
@@ -794,6 +794,7 @@ if (S.v === 4 || S.v === 5) Object.assign(S, { style: "beatmix", flavor: "none",
 if (S.v !== 6) Object.assign(S, { style: "beatmix", flavor: "none", mixSpot: "end", maxStretch: 6, nextMode: "best", mixMin: 88, v: 6 });
 if (!S.bpmFirst) Object.assign(S, { maxStretch: 3, bpmFirst: 1 });   // BPM first: beat mixes only within 3% tempo (saved settings updated once)
 if (S.v !== 6) Object.assign(S, { style: "vocal", mixBeats: 64, flavor: S.flavor || "surprise", mixSpot: S.mixSpot || "smart", dropEvery: 2, dropVoice: "rocko", dropOn: [1, 2, 3, 4, 5, 6], dropHorn: true, drops: S.drops || [], v: 4 });
+if (S.v !== 7) Object.assign(S, { mixBeats: 150, v: 7 });   // (10.36: mixes run 1 min 30 s to 2 min: 150 beats together by default; saved settings move up once)
 const saveS = () => lsSet("cb.settings", S);
 
 /* ---------- storage (IndexedDB, with in-memory fallback) ---------- */
@@ -937,10 +938,8 @@ function mixScore(a, b, rateA = 1) {
 /* How two songs meet (both on whole-number tempos):
    beat  within the tempo limit (6%): the new song locks to the playing song's tempo
    cut   further apart: the playing song's beat echoes out as the new song slams in on its downbeat (no dip, no fade) */
-function mixMode(a, b, rateA = 1) {
-  if (!a || !b || !a.bpm || !b.bpm) return "cut";
-  const effA = Math.round(a.bpm * rateA), nb = Math.round(b.bpm), gap = Math.abs(nb / effA - 1) * 100;
-  return gap <= S.maxStretch + 0.01 ? "beat" : "cut";   // (10.10: no tempo rides: a song's tempo swung up to 8% in 16 beats, and its pitch with it)
+function mixMode(a, b, rateA = 1) {   // (10.37: the cut mode is retired: every pair mixes as a beat blend. A pair whose beats don't lock steps its old beat out smoothly instead of cutting; see startProMix)
+  return "beat";
 }
 /* Orders songs so the best mixes chain together: from the first song, always go to the best-matching song left
    (at least the match limit). Songs that don't fit the chain play last, highest BPM first, and fade into each other
@@ -1455,6 +1454,7 @@ class BufferPlayer {
   _stop() { for (const L of this.layers) this._stopLayer(L); for (const e of this.extra || []) { e.n.onended = null; try { e.n.stop(); } catch (x) {} try { e.n.disconnect(); e.g.disconnect(); } catch (x) {} } this.extra = []; const n = this.node; if (!n) return; this.node = null; this.seg = []; n.onended = () => { try { n.disconnect(); } catch (e) {} }; try { n.stop(); } catch (e) { try { n.disconnect(); } catch (e2) {} } }
 }
 let actx = null, master = null, volNode = null, recDest = null, meter = null, bus = null, verb = null, dropGain = null, noiseBuf = null;
+let levelG = null, levelAn = null, levelTimer = null, levelBuf = null, levelSt = { on: false, S: 0, M: 0, G: 0, t: 0 };   // the real-time leveler (see levelerTick)
 const decks = [0, 1].map(i => {
   const el = new Audio(); el.preload = "auto"; el.playsInline = true;
   el.preservesPitch = true; el.mozPreservesPitch = true; el.webkitPreservesPitch = true;
@@ -1473,6 +1473,7 @@ let echoLeft = 1, proMixN = 0;
 // on with window.__extrasOn = { hooks: true })
 // (10.30: every extra laid on the mix's real beats, beatGrid / laySample, and measured by the beat audit on full 30-mix sets, on the
 // Mac's WebKit and on the iPhone's own engine in Xcode's simulator; one that misses 5 ms is switched off here)
+const TEASE_BREAK = false;   // (10.36: no beat break for the word tease: the old song's music never dips out for it)
 const EXTRA_ON = { hooks: true, tease: true, riff: true, stabs: true, swell: true, scratch: true, roll: true, breaks: true, samples: true, perc: true, answer: true, echo: true };
 const extrasOn = name => window.__extras === true || (name ? !!(EXTRA_ON[name] || (window.__extrasOn && window.__extrasOn[name])) : false);
 const A = () => decks[active], B = () => decks[1 - active];
@@ -1489,6 +1490,33 @@ const PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macinto
 // tell the phone this app plays music, like a music app: it keeps going with the ring switch on silent and in the background
 function playbackSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
 playbackSession();
+// THE LOOKAHEAD (10.38): every sound the app plays is held back by this many seconds on its way to the speakers (the mix bus, the reverb
+// and the DJ drops alike), so the leveler reads the music 0.3 s before the speakers get it and can lift a dip before it arrives.
+// Everything is delayed by the same amount, so the decks stay in step with each other, with the drops and with the recording.
+const LOOKAHEAD = 0.3;
+// THE REAL-TIME LEVELER (10.38): a dip in the mix (a stretch quieter than the last few seconds of the mix) is lifted, up to 5 dB,
+// so a drop in level reaches the listener only as a small one, whatever caused it (an echo tail, a gap in an instrumental, a voice taken out).
+// It only lifts, never cuts. It works only inside a transition (from its cut to 4 beats before its end), and it measures the music
+// before its own lift. Silence doesn't count, and a rise (a new song coming in) is never lifted.
+function levelerTick() {
+  if (!levelG || !levelAn || !actx) return;
+  const m = mix, now = actx.currentTime, S = levelSt;
+  const inMix = !!(m && m.cutAt != null && m.end != null && m.beatSec && now >= m.cutAt && now <= m.end - 4 * m.beatSec);
+  if (!inMix) { if (S.on) { S.on = false; levelG.gain.setTargetAtTime(1, now, 0.1); } return; }
+  if (!levelBuf) levelBuf = new Float32Array(levelAn.fftSize);
+  levelAn.getFloatTimeDomainData(levelBuf);
+  let p = 0; for (let i = 0; i < levelBuf.length; i++) p += levelBuf[i] * levelBuf[i];
+  p /= levelBuf.length;
+  const floor = 1e-6;   // about -60 dB: silence doesn't count
+  if (!S.on) { S.on = true; S.S = p; S.M = p; S.G = 0; S.t = now; }
+  const dt = Math.max(0.001, now - S.t); S.t = now;
+  S.S += (p - S.S) * (1 - Math.exp(-dt / 0.25));   // the level over the last quarter second
+  if (p > floor) S.M += (p - S.M) * (1 - Math.exp(-dt / 6));   // the level over the last 6 seconds of the mix
+  const db = x => 10 * Math.log10(x + 1e-12);
+  const want = S.S > floor && S.M > floor ? clamp(db(S.M) - db(S.S) - 1, 0, 5) : 0;   // more than 1 dB under the recent level: lift the excess, up to 5 dB
+  S.G += (want - S.G) * (1 - Math.exp(-dt / (want > S.G ? 0.15 : 1.2)));   // quick to lift, slow to let go
+  levelG.gain.setTargetAtTime(Math.pow(10, S.G / 20), now, 0.02);
+}
 function ensureCtx() {
   if (actx) return actx;
   playbackSession();
@@ -1514,9 +1542,11 @@ function ensureCtx() {
   meter = actx.createAnalyser(); meter.fftSize = 512; volNode.connect(meter);
   // mix recorder taps the mix before the volume knob, so muting the speaker never silences a recording
   if (actx.createMediaStreamDestination) { const recLim = limiter(); recDest = actx.createMediaStreamDestination(); polish.output.connect(recLim.input); recLim.output.connect(recDest); }
-  bus = actx.createGain(); bus.connect(master); // the music; dips while a DJ drop talks
+  bus = actx.createGain(); levelG = actx.createGain(); const lookDelay = actx.createDelay(1); lookDelay.delayTime.value = LOOKAHEAD; bus.connect(lookDelay); lookDelay.connect(levelG); levelG.connect(master); // the music, then the real-time leveler (levelerTick) before the master stage; the dips while a DJ drop talks are the drop's own
+  levelAn = actx.createAnalyser(); levelAn.fftSize = 2048; const levelSink = actx.createGain(); levelSink.gain.value = 0; bus.connect(levelAn); levelAn.connect(levelSink); levelSink.connect(actx.destination);   // (the leveler reads the music before its lift; the silent sink keeps the reader running)
+  if (!levelTimer) levelTimer = setInterval(levelerTick, 40);
   verb = actx.createConvolver(); verb.buffer = impulse(2.6);
-  const verbWet = actx.createGain(); verbWet.gain.value = 0.55; verb.connect(verbWet); verbWet.connect(master);
+  const verbWet = actx.createGain(); verbWet.gain.value = 0.55; verb.connect(verbWet); const verbDelay = actx.createDelay(1); verbDelay.delayTime.value = LOOKAHEAD; verbWet.connect(verbDelay); verbDelay.connect(master);
   for (const d of decks) {
     // per deck: 3-band EQ -> high-pass -> low-pass -> fader, plus echo and reverb sends that keep ringing after the fader closes
     d.src = actx.createMediaElementSource(d.media);
@@ -1566,7 +1596,7 @@ function ensureCtx() {
     d.lp.connect(d.send); d.send.connect(tone); tone.connect(d.delay); d.delay.connect(d.fb); d.fb.connect(d.delay); d.delay.connect(d.wet); d.wet.connect(bus);
     d.lp.connect(d.rsend); d.rsend.connect(verb);
   }
-  dropGain = actx.createGain(); dropGain.connect(master);
+  dropGain = actx.createGain(); const dropDelay = actx.createDelay(1); dropDelay.delayTime.value = LOOKAHEAD; dropGain.connect(dropDelay); dropDelay.connect(master);
   noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
   const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   silentUrl = URL.createObjectURL(wavBlob([new Float32Array(800)], 8000));
@@ -1655,11 +1685,12 @@ function planFor(d) {
 }
 /* the pro mix needs the sample-accurate player and both tempos */
 const proReady = (d, nt) => d.el instanceof BufferPlayer && d.track && d.track.bpm && nt && nt.bpm;
-const MIX_EXT = 16, MIX_MASH = 16, MIX_LINGER = 32; // beats: the extended groove (both beats + percussion), the mashup (new words over the old beat), then the old song lingers
-const mixLock = () => S.mixBeats || 64; // beats of both songs together (the extended beat mix: 64 by default)
+const MIX_EXT = 16, MIX_MASH = 16, MIX_LINGER = 24, MIX_EXIT = 24; // (10.38: the whole exit is 24 beats) beats: the extended groove (both beats + percussion), the mashup (new words over the old beat), then the old song lingers
+const mixLock = () => S.mixBeats || 150; // beats of both songs together (150 by default)
 // THE EXTENDED BEAT MIX'S SHAPE: the new song's beat comes in over XIN beats, XT beats of both beats together (the mix length
 // setting), then the old song goes out over XOUT beats. By default 24 in, 64 together, 24 out (shorter settings, shorter ends)
-const mixShape = () => { const XT = Math.max(8, mixLock()), XIN = XT >= 48 ? 24 : XT >= 32 ? 16 : 8; return { XT, XIN, XOUT: XIN, TOT: XIN + XT + XIN }; };
+const VOCAL_IN_BEFORE_END = 32;   // (Oct 26, as asked: the new song's first vocal line comes in this many beats before the end of a master mix)
+const mixShape = () => { const XT = Math.max(8, mixLock()), XIN = XT >= 96 ? 32 : XT >= 48 ? 24 : XT >= 32 ? 16 : 8; return { XT, XIN, XOUT: MIX_EXIT, TOT: XIN + XT + MIX_EXIT }; };
 /* Where the pro mix starts in the playing song: the last vocal-free stretch near the end when the Mac's analysis
    says where the vocals are, otherwise the last phrase that leaves room for the whole mix. If the song runs out
    first, its last beats loop seamlessly. */
@@ -1693,7 +1724,7 @@ function planPro(d, nt, manual) {
   }
   // THE INSTRUMENTAL MIX STARTS AS DESIGNED: the old song's last sung line lands 56 beats into the mix (its voice rides the new beat,
   // then leaves; the new words come in after it), so the cut sits (56 + the lead-in) beats before that line ends
-  if (master && !manual) { const lastS = lastSungSec(t, endP); if (lastS != null) { const m2 = snapUp(lastS - (56 + loopLen) * pA); if (m2 >= Math.max(minStart, 0.2 * dur)) M = m2; } }
+  if (master && !manual) { const lastS = lastSungSec(t, endP); if (lastS != null) { const m2 = snapUp(lastS - (Math.round(mixShape().TOT / 2) + loopLen) * pA); if (m2 >= Math.max(minStart, 0.2 * dur)) M = m2; } }
   if (manual || M < minStart) M = snapUp(minStart);
   // (10.33, Tony: "the new song beats ... should come into the mix at about 60 to 75% of the mix out song, not at the very end"):
   // the mix starts in the 60-75% stretch of the playing song, on a stretch without words when there is one, else on the phrase
@@ -1727,6 +1758,13 @@ function planPro(d, nt, manual) {
     // over the planned stretch (a live drummer's fill, a breakdown), the mix moves back to the latest phrase where it isn't
     if (t.prep && t.prep.q && !master && short == null) { const span = mixShape().TOT * pA, okAt = m => { const a0 = m + loopLen * pA; return mapOk(t, a0, a0 + span); };
       if (!okAt(M)) for (let m = M - 16 * pA; m >= Math.max(minStart, 0.3 * dur, winLo - 0.01); m -= 16 * pA) if (okAt(m) && cov(m) >= 0.75) { M = m; loop = null; break; } }
+  }
+  // THE NEW SENTENCE (Oct 25, Tony: "most mixes should start on a new sentence beat of the mix out song, so the rhythm of both songs do not
+  // compete"): the old song's voice starts its ride on the new beat from the start of a line. The ride starts XIN beats after the cut-in,
+  // and the cut-in is loopLen beats after the mix start, so the mix start moves by up to two bars to put a line start there
+  if (!manual && master && mode !== "cut") {
+    const rideAt = (loopLen + mixShape().XIN) * pA;
+    for (const j of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const c = M + j * 4 * pA; if (c < minStart || c + need > endP) continue; if (sentenceAt(t, c + rideAt, pA)) { if (j) { M = c; loop = null; } break; } }
   }
   return { start: M, swap: M + need, end: M + need, pro: true, loop, loopLen, mode, kickCov, short };
 }
@@ -1764,12 +1802,18 @@ let planEst = clamp(+(localStorage.getItem("cb.planEst") || 0) || 1.5, 0.3, 8);
 const proLead = () => clamp(2.5 + 2 * planEst, 2.5, 15);
 async function prepareNext() { // load the next song a few seconds early so the mix starts on time
   const to = B(), id = st.queue[st.nextI]; if (!id || mix) return;
-  const t = st.tracks.get(id); prep = { id, deck: to, ready: false };
+  const t = st.tracks.get(id); prep = { id, deck: to, ready: false, stems: null };
   try { await loadDeck(to, t); if (prep && prep.id === id) prep.ready = true; preloadHook(t, A().track); preloadOwnHook(t); if (A().track && A().track.bpm) preloadLoops(Math.round(A().track.bpm * (A().el.playbackRate || 1))); } catch (e) { prep = null; to.track = null; return; }
   await warmMix(A(), to);
-  // the real instrumentals for the mix: the playing song's from where the mix starts, the next song's from its intro
+  // the real instrumentals for the mix: startProMix waits for them (up to 8 s) before it picks the master mix
+  const stems = loadMixStems(A(), to, t);
+  if (prep && prep.id === id) prep.stems = stems;
+  await stems;
+}
+// THE INSTRUMENTALS FOR A PRO MIX: the playing song's from where the mix starts, the next song's from its intro (never throws)
+async function loadMixStems(a, to, t) {
   try {
-    const a = A(), ft = a.track, pl = a.plan || planFor(a);
+    const ft = a.track, pl = a.plan || planFor(a);
     if (ft && ft.bpm && pl && pl.start != null) await loadStem(a, Math.max(0, pl.start - 40 * 60 / ft.bpm - 4), Math.min(a.el.duration || 1e9, pl.start + (24 + mixLock() + MIX_EXT + MIX_MASH + MIX_LINGER) * 60 / ft.bpm + 4));
     if (to.track === t && t.bpm) { const intro = Math.max(0, (t.cueIn ?? t.autoIn ?? 0) - 1); await loadStem(to, intro, Math.min(to.el.duration || 1e9, intro + (40 + mixLock() + MIX_EXT + MIX_MASH + MIX_LINGER) * 60 / t.bpm + 4)); }
   } catch (e) {}
@@ -2088,6 +2132,8 @@ function lastSungSec(t, endP) { // where the song's last sung line ends (seconds
   return last;
 }
 /* a line start: singing now and next half-beat, and no singing in the 2 beats before (a breath inside a sentence is not one) */
+/* the mix's sentence (10.36): a line start of the song at second s, singing from s and not in the two beats before it */
+function sentenceAt(t, s, pA) { const sg = x => singsAt(t, x); return sg(s + pA / 2) === true && sg(s - pA) !== true && sg(s - 2 * pA) !== true; }   // (a line start: singing half a beat on, and quiet for the beat and the one before it: the first word can land a fraction early or late)
 function lineStart(f, h, H = 2) { if (!f(h) || !f(h + 1)) return false; for (let k = 1; k <= 2 * H; k++) if (f(h - k)) return false; return true; }
 function planVocals(o) {
   const H = 2, n0 = Math.round(o.startBeat * H), n1 = o.total * H, gap = 2 * H;
@@ -2098,12 +2144,12 @@ function planVocals(o) {
   const res = { aOut: 0, echo: false, bHold: null, hB, aKnown, bKnown, H, gap, sb, sa };
   if (!aKnown) { // nobody knows when the old song sings: its voice stays at full volume until the new song's first lead line, then
     // echoes out just before it; the new words wait for that (never two voices, and no abrupt vocal drop at the cut-in)
-    const endH = Math.max(n0 + 4 * H, hB != null ? hB - gap : o.swapBeat * H - gap);
+    const endH = Math.max(n0 + 4 * H, o.rideBy != null ? o.rideBy * H - gap : hB != null ? hB - gap : o.swapBeat * H - gap);
     res.aOut = endH; res.echo = true; res.aAgain = false;
     res.bHold = [0, hB != null ? Math.max(hB, endH + gap) : Math.max(4 * H, endH + gap)];
     return res;
   }
-  const limit = Math.min(o.aOutBy != null ? o.aOutBy * H : Infinity, Math.max(n0, hB != null ? hB - gap : o.swapBeat * H));   // the old voice is gone (echoed away) by here
+  const limit = Math.min(o.aOutBy != null ? o.aOutBy * H : Infinity, Math.max(n0, o.rideBy != null ? o.rideBy * H : hB != null ? hB - gap : o.swapBeat * H));   // the old voice is gone (echoed away) by here
   if (!sa(limit)) {      // silent there: end on its last finished line (echo), or just before its next line would start
     let e = null; for (let h = limit; h > Math.max(n0, 0); h--) if (sa(h - 1) && !sa(h)) { e = h; break; }   // (a line that ended before the cut-in is no exit point: the voice must leave inside the mix)
     res.aOut = e != null ? e : limit; res.echo = e != null;
@@ -2438,11 +2484,15 @@ async function startProMix() {
   mix = { pending: true, from, to, nextI, fromPos: from.el.currentTime }; ease = null; // claimed right away: no second mix can start while this one gets ready
   await actx.resume().catch(() => {});
   if (!mix || mix.to !== to) return;
-  const ready = prep && prep.ready && prep.deck === to && prep.id === nt.id && to.track === nt; prep = null;
+  const ready = prep && prep.ready && prep.deck === to && prep.id === nt.id && to.track === nt;
+  const stemsNow = prep && prep.deck === to && prep.id === nt.id ? prep.stems : null; prep = null;
   if (!ready) {
     try { await loadDeck(to, nt); }
     catch (e) { mix = null; to.track = null; nt.bad = 1; toast(`Skipped “${nt.title}”: its audio is missing.`); st.played.add(nt.id); st.queue.splice(nextI, 1); if (nextI < st.qi) st.qi--; st.forcedNext = false; computeNext(); renderAll(); return; }
   }
+  if (!mix || mix.to !== to) return;
+  // THE INSTRUMENTAL FIRST: the master mix needs both songs' instrumentals in, and a jump into the mix point (or a late start) can get here before they are. Wait for them, up to 8 s; past that the mix goes ahead without them (the classic mix).
+  await Promise.race([stemsNow || loadMixStems(from, to, nt), idle(8000)]);
   if (!mix || mix.to !== to) return;
   if (!(to.el instanceof BufferPlayer) || !(from.el instanceof BufferPlayer) || from.el.paused) { mix = null; return startMix(false, from.el.paused ? "the playing song was paused" : `${!(to.el instanceof BufferPlayer) ? "the next" : "the playing"} song couldn't be fully unpacked (too big, or memory), so it plays on the backup player`); }
   let mode = plan.mode || "beat"; const loopLen = plan.loopLen || 8, slice = loopLen;
@@ -2452,11 +2502,13 @@ async function startProMix() {
   // full volume), the new voice and bass come in together at beat 32, and the old song finishes its line and echoes out.
   // No vocal remover anywhere (it only turns a voice down to a ghost); two voices never sing at once.
   const master = mode !== "cut" && !!(from.stem && from.stem.track === ft && to.stem && to.stem.track === nt);
+  window.__masterDbg = { mode, fromStem: !!(from.stem && from.stem.track === ft), toStem: !!(to.stem && to.stem.track === nt), toHasStem: !!to.stem, toStemTitle: to.stem && to.stem.track ? to.stem.track.title.slice(0, 14) : null, nt: nt.title.slice(0, 14) };   // (for the tests: why a pair did or didn't get its instrumentals)
   // (the classic mix keeps the same shape as the MIDI-clock mix when it has to stand in for it: XIN + XT before the swap,
   // XOUT after; this is also the room the old song needs, so it loops its last beats rather than run out mid-mix)
   const L1 = mode === "cut" ? 0 : master ? mixLock() : mixShape().XIN + mixShape().XT;
   const xExt = master ? MIX_EXT : 0, xMash = master ? MIX_MASH : 0, xLinger = master ? MIX_LINGER : mixShape().XOUT;
   const { XT, XIN, XOUT, TOT } = mixShape();   // THE EXTENDED BEAT MIX: XIN beats in, XT beats of both beats together (the mix length setting), XOUT out
+  const swMid = Math.round(TOT / 2) - 4;   // THE BASS SWAP AND THE NEW SONG'S INSTRUMENTS COME IN 4 BEATS BEFORE THE MIDDLE OF THE MIX (Oct 26, the bass earlier as asked; the middle itself was Oct 25): the old voice rides the new beat up to here
   const rA0 = from.el.playbackRate || 1;
   let pA = 60 / ft.bpm, pB = 60 / nt.bpm, M = plan.start;
   // local beat lock on the old song, right where the mix happens
@@ -2473,11 +2525,15 @@ async function startProMix() {
         if (Math.abs(Pm / pA - 1) < 0.03 && bA0[best] + 8 * Pm < endPoint(from)) { mapGridA = { moved: Math.round((bA0[best] - M) * 1000), was: la ? "audio grid" : "song grid" }; pA = Pm; M = bA0[best]; if (la) { la.P = Pm; la.anchor = M; } } } } }
   let tM = from.el.timeOf(M); const now = actx.currentTime, planT0 = performance.now(), room = 0.15 + 1.3 * planEst;   // (room: the time this phone needs to plan it)
   while (tM != null && tM < now + room && M + 8 * pA < endPoint(from)) { M += 4 * pA; tM = from.el.timeOf(M); }
+  // THE NEW SENTENCE (10.36): the mix starts on a line start of the old song (its ride starts XIN beats after the cut-in). The start is
+  // moved by up to eight beats either way (this song's lines start two beats after the bar line), never into the past (the plan is made before the instrumentals are in, so it can't see the master mix)
+  window.__snapDbg = { master, cur: master ? sentenceAt(ft, M + (slice + XIN) * pA, pA) : null, now: +now.toFixed(2), room: +room.toFixed(2), tM: tM == null ? null : +tM.toFixed(2), cands: [] };
+  if (master && !window.__snapDbg.cur) for (const o of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8]) { const c = M + o * pA, tc = from.el.timeOf(c); if (tc == null || tc < now + room) { window.__snapDbg.cands.push([o, "early", tc == null ? null : +tc.toFixed(2)]); continue; } const ok = sentenceAt(ft, c + (slice + XIN) * pA, pA); window.__snapDbg.cands.push([o, +tc.toFixed(2), ok]); if (ok) { M = c; tM = tc; break; } }
   if (tM == null || tM < now + 0.15) { mix = null; return startMix(false, "the mix point had already passed"); }
   // the loop leg uses the punchiest, most word-free slice of the phrase leading up to the mix point
   { const sl = slice * pA, score = c => { const sf = singFrac(ft, c, c + sl); return regionDb(from.el.buf, c, c + sl) - (sf != null ? 30 * sf : 14 * vocalness(from.el.buf, c, c + sl)); };
     let best = M, bs = score(M);
-    for (let k = 1; k <= 32 / slice; k++) { const c = M - k * sl, tc = from.el.timeOf(c); if (tc == null || tc < now + 0.3) break; const v = score(c); if (v > bs + 1.5) { best = c; bs = v; } }
+    for (let k = 1; k <= 32 / slice; k++) { const c = M - k * sl, tc = from.el.timeOf(c); if (tc == null || tc < now + 0.3) break; if (master && !sentenceAt(ft, c + (slice + XIN) * pA, pA)) continue; const v = score(c); if (v > bs + 1.5) { best = c; bs = v; } }
     if (best !== M) { M = best; tM = from.el.timeOf(M); } }
   // the new song comes in on a 16-beat boundary at its intro; with a long instrumental intro its vocals arrive for the mashup
   const oB = nt.grid ? nt.grid.downbeat : (nt.beatOffset || 0), sixteen = 16 * pB, introAt = Math.max(0, (nt.cueIn ?? nt.autoIn ?? 0) - 0.05);
@@ -2491,7 +2547,7 @@ async function startProMix() {
   // THE NEW SONG'S WORDS COME IN WHEN THE OLD SONG IS DONE SINGING (how a DJ does it): the new song's beat rides under the
   // old song's voice; once the old song's last line is over and it has had time to leave, the new song's own vocals start
   // on the next 8 beats. Never before the bass swap + 16 beats, never later than the whole mix (TOT)
-  let SWb = XIN + Math.min(16, XT); const aCut0 = M + slice * pA;
+  let SWb = swMid; const aCut0 = M + slice * pA;
   let aDone = TOT; { let known = false, found = false; for (let j = TOT; j >= 0; j -= 0.5) { const sg = singsAt(ft, aCut0 + j * pA); if (sg != null) known = true; if (sg) { aDone = j + 0.5; found = true; break; } } if (known && !found) aDone = 0; }
   // A CLASH (notes that don't fit at this tempo, or grooves that fight): the old song's voice doesn't ride the new beat: it
   // ends on its first finished line after the swap (8 beats at most), its music fades out and the beats hit
@@ -3004,11 +3060,11 @@ async function startProMix() {
   let blendWhy = mode === "cut" ? "the tempos are too far apart to beat-match" : null;
   // THE TWO RHYTHMS CLASH and there's no clean way to take the old beat out (no instrumentals for both songs): they don't play
   // together. The old beat echoes out as the new song comes in (the cut style)
-  if (mode !== "cut" && rhythmClashed && !(from.stem && from.stem.track === ft && to.stem && to.stem.track === nt)) { mode = "cut"; blendWhy = "the two rhythms clash, so they don't play together: the old beat echoes out as the new song comes in"; }
+  if (rhythmClashed && !(from.stem && from.stem.track === ft && to.stem && to.stem.track === nt)) { noLock = true; kickInfo = Object.assign(kickInfo || {}, { noLock: true }); blendWhy = "the two rhythms clash, so they don't play together: the old beat steps out smoothly as the new song comes in"; }   // (10.37: was the cut mode, retired)
   // ...AND WHEN EVEN THAT WON'T HOLD (24/96/24): THE TWO BEATS NEVER PLAY TOGETHER, and nothing is cut either. The old beat steps out
   // over the 2 beats before the cut-in (gone as the new beat lands: not one beat of the two together), and the old song's voice rides the new beat to the end of its line.
   if (mode !== "cut" && !(kickInfo && kickInfo.ok) && !window.__forceBeat && master && XIN >= 24 && !window.__noBridge) { noLock = true; kickInfo = Object.assign(kickInfo || {}, { noLock: true }); }
-  if (mode !== "cut" && !(kickInfo && kickInfo.ok) && !window.__forceBeat && !noLock) { mode = "cut"; blendWhy = !kickInfo ? "one of the songs has no clear groove here to lock to" : kickInfo.clear < 1.12 && !(kickInfo.kickTie >= 1.25) ? `the two grooves could line up in more than one spot (only ${kickInfo.clear}× surer than the next spot): a beat mix could flam` : kickInfo.n < 2 || kickInfo.n < 0.5 * kickInfo.of ? "not enough of the blend has a clear groove in both songs" : `the grooves drift apart by up to ${kickInfo.worst} ms in places (${kickInfo.rms} ms on average; it has to be on the beat everywhere)`; }
+  if (!(kickInfo && kickInfo.ok) && !window.__forceBeat && !noLock) { noLock = true; kickInfo = Object.assign(kickInfo || {}, { noLock: true }); blendWhy = !kickInfo ? "one of the songs has no clear groove here to lock to" : kickInfo.clear < 1.12 && !(kickInfo.kickTie >= 1.25) ? `the two grooves could line up in more than one spot (only ${kickInfo.clear}× surer than the next spot): a beat mix could flam` : kickInfo.n < 2 || kickInfo.n < 0.5 * kickInfo.of ? "not enough of the blend has a clear groove in both songs" : `the grooves drift apart by up to ${kickInfo.worst} ms in places (${kickInfo.rms} ms on average; it has to be on the beat everywhere)`; }
   // quiet intros and outros are lifted to the songs' full level: no low points
   const gA = mode === "cut" ? 1 : lift(from.el.buf, aCut, aCut + Math.max(16, L1) * pA), gB = lift(to.el.buf, bStart + bPre * pB, bStart + bPre * pB + Math.max(16, L1) * pB), gL = lift(from.el.buf, M, M + slice * pA);
   // STEMS: both songs' real instrumentals, if they're here and lined up (loaded while the old song played)
@@ -3060,7 +3116,7 @@ async function startProMix() {
       atAudio(T[k1] + 8 * Pb, () => { try { wet.disconnect(); fb.disconnect(); } catch (e) {} });
       return br.h.loop.from || "a classic break";
     };
-    if (extrasOn("breaks") && (mixCount + 1) % 3 !== 0 && !(warp.bedBuf !== to.el.buf)) try {
+    if (extrasOn("breaks") && (S.extras === "every" || (mixCount + 1) % 3 !== 0) && !(warp.bedBuf !== to.el.buf)) try {
       const moments = mixEnd - 16 >= SWb + 8 ? [[Math.max(8, SWb - 16), SWb], [mixEnd - 16, mixEnd]] : [[Math.max(8, SWb - 16), SWb]];   // (the back end rides the old song's exit into the new song's start)
       const used = moments.map(([a2, b2]) => rideBreak(a2, b2)).filter(Boolean); if (used.length) breakLayer = used.join(" and ");
     } catch (e) { breakLayer = null; }
@@ -3192,37 +3248,39 @@ async function startProMix() {
     // THE INSTRUMENTAL MIX AS DESIGNED: the new beat comes in over XIN beats, both beats play together for 16 beats, the basslines swap
     // (XIN + 16), the old voice rides the new beat until it leaves on its finished line, the mashup (the new words over the old
     // instrumental) follows for 16 beats, and the mix ends after XT + XOUT beats
-    const swM = XIN + Math.min(16, XT);
-    if (master) { tExt = tCut + XIN * P; tSwap = tCut + (S24 ? (noLock ? 2 : XIN) : swM) * P; tMash = tCut + (S24 ? XIN + 8 : swM + 16) * P; tEnd = tCut + TOT * P; }
+    const swM = swMid;
+    if (master) { tExt = tCut + XIN * P; tSwap = tCut + (S24 && noLock ? 2 : swM) * P; tMash = tCut + (S24 ? swM + 8 : swM + 16) * P; tEnd = tCut + TOT * P; }
     else { tExt = tCut + L1 * P; tMash = tExt + xExt * P; tSwap = tMash + xMash * P; tEnd = tSwap + xLinger * P; }
     var tBass = tSwap + (bassK || 0) * P; tEnd = Math.max(tEnd, tBass + 16 * P);   // the old song fades only once the new bass is in
     // at the swap: does the new song bring its own bass right away? if not, the old bass stays and fades instead of cutting
     bassReadyK = bassReady; gS = gSv;
     // THE OLD SONG FADES OUT IN THE LAST XOUT BEATS ("24 out"): its music rides under the new beat until then
-    const tGoneA = S24 ? (noLock ? tCut : Math.max(tCut + XIN * P, tBass)) : tEnd; mix.beatGoneA = tGoneA; const tOutA = S24 ? (noLock ? tCut - 2 * P : tGoneA - 8 * P) : Math.max(tBass + 0.5 * P, tEnd - XOUT * P);   // (24/96/24: the old beat is gone by beat XIN, but never before the new bass is in: no beats without a low end)
+    const tGoneA = S24 ? (noLock ? tCut : tCut + XIN * P) : tEnd; mix.beatGoneA = tGoneA; const tOutA = S24 ? (noLock ? tCut - 2 * P : tGoneA - 8 * P) : Math.max(tBass + 0.5 * P, tEnd - XOUT * P);   // (24/96/24: the old beat is gone by beat XIN; the new song's kick is in from the cut-in at -6 dB, and its bass comes in at the swap)
     auto(from.gain.gain, [[tM - 0.01, 1, "set"], [tM + 0.05, gL, "lin"], [tCut - 0.01, gL, "set"], [tCut + 0.01, gA, "lin"], [tOutA - 0.01, gA, "set"]]);
+    window.__oldFade = S24 ? { tIn: tOutA, tOut: tGoneA } : null;   // (10.38: the rider follows this real fade of the old song's own output)
     // the old song's fade (a cosine, as 16 ramps: a curve can't be cut short later, ramps can)
     for (let k = 1; k <= 16; k++) from.gain.gain.linearRampToValueAtTime(Math.max(0.0001, gA * Math.cos((k / 16) * Math.PI / 2)), tOutA + (k / 16) * (tGoneA - tOutA));
     const inB = master ? [[tCut - q, 0.0001, "set"], [tCut + q, gB, "lin"]] : bRise(tCut, P, gB, tCut + Math.max(16, mixShape().XIN) * P);   // (10.31: the classic mix's new beat rises in on the gradual curve too)   // classic: the fader comes up over XIN beats
     if (master) auto(to.gain.gain, [...bRise(tCut, P, gB, tSwap), [tSwap, gS, "lin"], [tSwap + 16 * P, gS, "set"], [tEnd, 1, "lin"]]);   // (60% on the beat, up in 8-beat steps, then it holds: never eased back at the peak, the energy only holds or builds)
     else auto(to.gain.gain, [...inB, [tSwap - 8 * P, gB, "set"], [tSwap, gS, "lin"], [tSwap + 16 * P, gS, "set"], [tEnd, 1, "lin"]]);
-    auto(to.low.gain, [[tCut, -30, "set"], [tBass - 0.03, -30, "set"], [tBass + 0.03, 0, "lin"]]);
+    auto(to.low.gain, [[tCut, S24 ? 0 : -30, "set"], [tBass - 0.03, S24 ? 0 : -30, "set"], [tBass + 0.03, 0, "lin"]]);   // (10.36: the new song's kick is in from the cut-in, so the mix keeps its energy when the old voice leaves)
     auto(from.low.gain, bassReady ? [[tBass - 0.03, 0, "set"], [tBass + 0.03, -30, "lin"]] : [[tSwap, 0, "set"], [tSwap + 16 * P, -6, "lin"], [tEnd, -30, "lin"]]);
     auto(from.high.gain, [[tSwap, 0, "set"], [tEnd, -6, "lin"]]);
     }
   }
   // THE VOCAL PLAN: the old voice ends on a finished line and echoes out on the beat; the new words come in after it;
   // a hook only sings in a gap where neither song does (see planVocals)
-  const swM2 = XIN + Math.min(16, XT);
+  const swM2 = swMid;
   const totalB = master ? TOT : L1 + xExt + xMash + xLinger, swapB = master ? swM2 : L1 + xExt + xMash, mashB = master ? swM2 + 16 : L1 + xExt;
   let vp = null, hookPlan = null, bHoldT = null, bVoiceT = null, vEcho = false, oldLoopInfo = null, vp_stop = null;
+  let samplesMove = null;   // (the old song's samples' line for the mix's move list, set where the samples are laid)
   if (mode !== "cut" && master) {
-    vp = planVocals({ ft, nt, aPos: b => b < 0 ? M + ((b + loopLen) % slice) * pA : wrapA(aCut + b * pA), bPos: b => bStart + b * pB, startBeat: -loopLen, total: totalB, swapBeat: swapB, aOutBy: mashB, holdOk: !!stB });
+    vp = planVocals({ ft, nt, aPos: b => b < 0 ? M + ((b + loopLen) % slice) * pA : wrapA(aCut + b * pA), bPos: b => bStart + b * pB, startBeat: -loopLen, total: totalB, swapBeat: swapB, aOutBy: master ? totalB - VOCAL_IN_BEFORE_END - 8 : mashB, holdOk: !!stB, rideBy: master ? totalB - VOCAL_IN_BEFORE_END - 8 : null });   // (Oct 26: in a master mix the old song's voice rides to a sentence end about 8 beats before the vocal point at its end)
     const H = vp.H, tOf = h => h >= 0 ? tCut + (h / H) * P : tCut + (h / H) * beatLoop;
     const shortEndB = plan.short != null ? Math.max(0, Math.floor((plan.short - aCut) / pA)) : null;   // (10.34: a short song: where it really ends, in mix beats)
     if (shortEndB != null && vp.aOut > shortEndB * H) vp.aOut = shortEndB * H;   // (its voice never rides past its own end: no looped words)
     // the mashup hook: a full sentence from another song, in the gap (or with the new words held a little longer for it)
-    if (extrasOn("hooks") && S.useHooks !== false && (mixCount + 1) % 3 !== 2) {
+    if (extrasOn("hooks") && S.useHooks !== false && (S.extras === "every" || (mixCount + 1) % 3 !== 2)) {
       const hk = hookFor(nt, ft, Nb);
       if (hk) {
         const hb = 60 / hk.h.hook.bpm, need = Math.ceil((hookEnd(hk) - (hk.h.hook.lead || 0)) / hb) + 3;
@@ -3240,15 +3298,17 @@ async function startProMix() {
     // (a line or two: it ends on the old song's first finished line between beats 8 and 24)
     let rideEnd = null;
     if (S24) { if (stA && vp.aOut > (noLock ? 2 : XIN) * H) rideEnd = vp.aOut; }   // 24/96/24: the old beat is gone from beat XIN, so its voice rides the new beat to its line's end
-    else if (S.vocalRide !== "off" && stA && mode === "beat" && vp.aKnown && vp.echo && !hookPlan && (rhythmClashed || (mixCount + 1) % 2 === 0) && vp.sa(4 * H))
-      for (let h = 8 * H; h <= Math.min(24 * H, vp.aOut); h++) if (vp.sa(h - 1) && !vp.sa(h)) { rideEnd = h; break; }
+    else if (S.vocalRide !== "off" && stA && mode === "beat" && vp.aKnown && vp.echo && !hookPlan && (rhythmClashed || S.extras === "every" || (mixCount + 1) % 2 === 0) && vp.sa(4 * H)) {
+      // (10.36, every mix: the old voice rides the new beat to its planned exit, about half way through; the old beat is out from beat 4)
+      if (S.extras === "every") { if (vp.aOut > 8 * H) rideEnd = vp.aOut; }
+      else for (let h = 8 * H; h <= Math.min(24 * H, vp.aOut); h++) if (vp.sa(h - 1) && !vp.sa(h)) { rideEnd = h; break; } }
     if (!S24 && rideEnd == null && rhythmClashed && vp.echo && vp.aOut >= 4 * H && vp.sa(4 * H) && S.vocalRide !== "off" && stA && mode === "beat" && !hookPlan) rideEnd = vp.aOut;   // clashing rhythms: the old voice rides the new beat to its planned end
     if (rideEnd != null) {
       vp.aOut = rideEnd; karAt = tOf(rideEnd);
       const tR = S24 ? (noLock ? tCut - 2 * P : tCut + XIN * P) : rhythmClashed ? tCut : tCut + 4 * P, tE = karAt;   // (clashing rhythms: the old beat is gone at the cut-in)
       if (!S24) { from.gain.gain.cancelScheduledValues(tR); from.gain.gain.setValueAtTime(gA, tR); from.gain.gain.linearRampToValueAtTime(0.0001, tR + 0.25 * P); }
       auto(from.vride.gain, [[tR - 0.01, 0, "set"], [tR + 0.05, 1.15 * normGain(ft), "lin"], [tE - 0.02, 1.15 * normGain(ft), "set"], [tE + 0.15, 0.0001, "lin"]]);
-      if (!S24) { to.low.gain.cancelScheduledValues(tR); to.low.gain.setValueAtTime(-6, tR); to.low.gain.linearRampToValueAtTime(0, tR + 0.25 * P); }   // the new beat carries it
+      if (!S24 && S.extras !== "every") { to.low.gain.cancelScheduledValues(tR); to.low.gain.setValueAtTime(-6, tR); to.low.gain.linearRampToValueAtTime(0, tR + 0.25 * P); }   // the new beat carries it (every mix: its bass waits for the swap, as in the timeline above)
       const holdTo = Math.max(vp.bHold ? vp.bHold[1] : 0, vp.aOut + vp.gap); let rel = null;
       for (let h = holdTo; h < totalB * H - 1; h++) if (vp.bKnown && lineStart(vp.sb, h)) { rel = h; break; }
       vp.bHold = [0, rel != null ? rel : holdTo]; vp.ride = { from: 4, to: Math.round(vp.aOut / H) };
@@ -3264,7 +3324,12 @@ async function startProMix() {
       // hype part of the mix, this is the worst time to do anything like that". Its kick and bass went with its music while the
       // old song's bass was already out: 16 beats with no low end at the peak. The energy holds or builds through a mix, never dips.)
     }
-    if (S24) { const hf = Math.max(56, shortEndB != null ? shortEndB + 8 : 0); let rel = null; for (let h = hf * H; h < totalB * H - 1; h++) if (vp.sb && lineStart(vp.sb, h)) { rel = h; break; } vp.bHold = [0, Math.max(vp.bHold ? vp.bHold[1] : 0, rel != null ? rel : hf * H)]; }   // 24/96/24: the new words never rush in (beat 56 or later)
+    // (10.36: the new words come in once the old voice is out, not held to the middle: an instrumental without its words goes quiet)
+    if (S24) { const hf = Math.max(vp.aOut / H + 4, shortEndB != null ? shortEndB + 8 : 0); let rel = null; for (let h = hf * H; h < totalB * H - 1; h++) if (vp.sb && lineStart(vp.sb, h)) { rel = h; break; } vp.bHold = [0, Math.max(vp.bHold ? vp.bHold[1] : 0, rel != null ? rel : hf * H)]; }   // 24/96/24: the new words never rush in (beat 56 or later)
+    // (Oct 26, as asked) the old song's voice rides to the end of a sentence near the end of a master mix and echoes out; the new song's
+    // vocal comes in 8 beats after that echo-out. If the old song has no sentence left near the end, it comes in 32 beats before the end.
+    // Until then its own beat and instruments carry the mix
+    if (master && stB && vp.bHold) { const near = vp.aOut != null && vp.aOut / vp.H >= totalB - 56; const t = near ? vp.aOut + 8 * vp.H : (totalB - VOCAL_IN_BEFORE_END) * vp.H; vp.bHold = [vp.bHold[0], t]; vp.hB = t; }
     if (vp.bHold) { bHoldT = [tCut - 0.05, tOf(vp.bHold[1])]; bVoiceT = bHoldT[1]; } else if (vp.hB != null) bVoiceT = tOf(vp.hB);
     // THE OLD SONG'S VOICE stays at full volume over the new beat until it has to stop (before the new song's lead vocal).
     // With its real instrumental here, its music carries on cleanly. Without it (the vocal remover would leave a ghost of
@@ -3288,15 +3353,20 @@ async function startProMix() {
       auto(to.acapOut.gain, [[tMv - 0.02, 0, "set"], [tMv + 0.25 * P, 1.1, "lin"], [tMe - 0.03, 1.1, "set"], [tMe + 0.02, 0, "lin"]]); }
     // 24/96/24: THE OLD SONG COMES BACK AS SAMPLES: once its voice is out, short slices of its own sound are gated over the new beat
     // every 4 beats (its instrumental only, so its voice never comes back), and the last XOUT beats echo out on them
+    window.__sampWin = null;
     if (extrasOn("samples") && S24 && !noLock && !lockShort) {   // (only when the old song's later bars hold on the beat too: a slice off the beat would flam)
       const sEcho = echoLeft > 0; if (sEcho) echoLeft--; window.__s24echo = sEcho;
-      const b0 = XIN + 8, b1 = TOT - 4, pts = [[tCut - 0.01, 0.0001, "set"]], rel = sEcho ? 0.03 : 0.5 * P;   // (no echo: each sample lets go over a third of a beat, never a chop)
+      const b0 = swMid + 8, b1 = TOT - 4, base = 0.72 * gA, pts = [[tCut - 0.01, 0.0001, "set"]], rel = sEcho ? 0.03 : 0.5 * P;   // (no echo: each sample lets go over a third of a beat, never a chop; 10.38: the base between slices was 0.5 gA, a 5 dB hole every 4 beats, now 0.72 gA, about 2 dB under each slice)
       // (each slice opens on the old song's own drum hit, from its drum map as it will play, not on an even grid)
       const Gs = (() => { try { const bA = prepBeats(ft); return bA ? beatGrid(beatTimesOn(oldPosPlan, bA, tCut - P, tCut + (TOT + 4) * P).map(x => x[0]), tCut, P) : null; } catch (e) { return null; } })() || (x => tCut + x * P);
-      for (let b = b0; b + 4 <= b1; b += 8) { const t0 = Gs(b), t1 = Gs(b + 4); pts.push([t0 - 0.01, 0.0001, "set"], [t0 + 0.01, 0.9 * gA, "set"], [t1 - rel, 0.9 * gA, "set"], [t1, 0.0001, "lin"]); }
+      // (10.36: the old song's own drums come back as accents on a base level that never drops out, so the mix holds its energy at the hype)
+      pts.push([Gs(b0) - 0.01, 0.0001, "set"], [Gs(b0) + 0.25 * P, base, "lin"]);
+      for (let b = b0; b + 4 <= b1; b += 8) { const t0 = Gs(b), t1 = Gs(b + 4); pts.push([t0 - 0.01, base, "set"], [t0 + 0.01, 0.9 * gA, "set"], [t1 - rel, 0.9 * gA, "set"], [t1, base, "lin"]); }
+      pts.push([Gs(b1), 0.0001, "lin"]);
       auto(from.sampG.gain, pts);   // (the samples' echo only on an echo mix: otherwise each one ends on its own short fade)
       if (sEcho) setParam(from.sampDly.delayTime, Math.min(3.9, 0.75 * P)); if (sEcho) auto(from.sampFb.gain, [[tCut, 0.45, "set"], [tCut + (TOT - XOUT) * P, 0.45, "set"], [tCut + (TOT - 16) * P, 0.62, "lin"], [tEnd, 0.6, "lin"]]);   // (the echo rings longer as the samples end)
-      window.__s24 = { wins: (pts.length - 1) / 4, b0, b1 };   // (for the tests: how many samples this mix plays)
+      window.__s24 = { wins: (pts.length - 1) / 4, b0, b1 }; window.__sampWin = { t0: Gs(b0), t1: Gs(b1) };   // (the rider counts the samples' level in this window)   // (for the tests: how many samples this mix plays)
+      samplesMove = `the old song's own sound comes back as samples over the new beat (beats ${b0}-${b1}), echoing out`;
       if (!sEcho) { setParam(from.sampFb.gain, 0); setParam(from.sampWet.gain, 0); } else auto(from.sampWet.gain, [[tCut + b0 * P, 0.2, "set"], [tCut + (TOT - XOUT) * P, 0.25, "set"], [tCut + (TOT - 16) * P, 0.9, "lin"], [tEnd, 0.8, "lin"], [tEnd + 4 * P, 0.0001, "lin"]]);
     }
     // the new song's instruments come in turned down when they clash with the old song (keys or groove), back up by the swap
@@ -3430,7 +3500,7 @@ async function startProMix() {
   // above) and lift any beat that would fall below the playing song's normal level, gently (up to +5 dB)
   { const nA = normGain(ft), nB = normGain(nt), target = bodyDb(from.el.buf) + 20 * Math.log10(nA), beatsAfter = mode === "cut" ? 0 : Math.round((tEnd - tCut) / P);
     const loopT = []; { let tt = tM; for (let b = 0; b < bars; b++) for (let k = 0; k < 4; k++) { loopT.push(tt); tt += 60 / tempos[b]; } }
-    const pts = [], sw = L1 + xExt + xMash, mb = L1 + xExt;
+    const pts = [], tl = [], pbl = [], tjs = [], sw = L1 + xExt + xMash, mb = L1 + xExt; window.__rider = [];   // (for the tests: the rider's own numbers beat by beat)
     for (let jb = -loopLen; jb < beatsAfter; jb++) {
       const tj = jb < 0 ? loopT[jb + loopLen] : tCut + jb * P;
       const aPos = jb < 0 ? M + ((jb + loopLen) % slice) * pA : wrapA(aCut + jb * pA);
@@ -3439,16 +3509,48 @@ async function startProMix() {
       const W2 = warp && warp.info.ok && jb >= 0, aPosW = W2 ? warp.posA(tj) : aPos, fb2 = fadeB != null ? fadeB : XIN + XT, gaW = W2 ? (jb < fb2 ? gA : gA * Math.max(0, (mixEnd - jb) / Math.max(1, mixEnd - fb2))) : ga, aLowW = W2 ? (jb < SWb ? 0 : -30) : aLowDb;
       const gone = !W2 && exitAt != null && tj >= exitAt, pa = bandPow(from.el.buf, aPosW, aPosW + pA), lfA = Math.pow(10, aLowW / 10), kar = karAt != null && tj >= karAt;
       const riding = vp && vp.ride && tj >= tCut + 4 * P && tj < karAt;
+      const of = window.__oldFade, sw2 = window.__sampWin;   // the old song's real fade, and the sampler's window (both set while the plan is made)
+      const gOld = of && !W2 && jb >= 0 ? (tj < of.tIn ? gA : tj < of.tOut ? gA * Math.cos(Math.PI / 2 * (tj - of.tIn) / Math.max(1e-6, of.tOut - of.tIn)) : 0.0001) : gaW;
+      const PSamp = sw2 && tj >= sw2.t0 && tj < sw2.t1 ? 0.64 * gA * gA * nA * nA * Math.max(0, pa.full - pa.low) : 0;   // the sampler's slices carry the old song's own sound, about 0.8 of its gain
       const PA = gone ? 0 : riding ? 1.32 * nA * nA * Math.max(0, pa.full - pa.karRest - pa.karLow)
-        : gaW * gaW * nA * nA * (kar ? (stA ? 0.75 * (pa.full - pa.low) + pa.low * lfA : pa.karRest + pa.karLow * lfA) : pa.full - pa.low + pa.low * lfA);
+        : gOld * gOld * nA * nA * (kar ? (stA ? 0.75 * (pa.full - pa.low) + pa.low * lfA : pa.karRest + pa.karLow * lfA) : pa.full - pa.low + pa.low * lfA) + PSamp;
       let PB = 0;
       if (jb >= 0) { const bPos = W2 ? warp.posB(tj) : bStart + jb * P * rBx, pb = bandPow(to.el.buf, bPos, bPos + pB), gb = W2 ? (jb < 32 ? gB * Math.max(0.05, bRiseAt(jb)) : jb < fb2 ? gB : gB + (1 - gB) * Math.min(1, (jb - fb2) / Math.max(1, mixEnd - fb2))) : jb < sw - 8 ? gB : jb < sw ? gB + (gS - gB) * (jb - sw + 8) / 8 : jb < sw + 16 ? gS : gS + (1 - gS) * (jb - sw - 16) / Math.max(1, xLinger - 16);
         const bLowDb = W2 ? (jb < SWb ? -30 : 0) : (vp && vp.ride && jb >= 4) ? 0 : jb < sw + (bassK || 0) ? -30 : 0, held = bHoldT && tj >= bHoldT[0] && tj < bHoldT[1], lfB = Math.pow(10, bLowDb / 10);
         const eqf = vp && vp.eqCut && jb < mb ? Math.pow(10, -0.6 * vp.eqCut * (jb < L1 ? 1 : (mb - jb) / xExt) / 10) : 1;   // the new song's instruments turned down
+        const sh = held && stB ? stemHeldPow(to, bPos, pB) : null;   // (a held stretch: the instrumental's own loudness, see stemHeldPow)
         PB = gone ? nB * nB * pb.full : vp && vp.mashVoice != null && jb >= mb && jb < sw ? 0.25 * nB * nB * pb.full   // the mashup: its voice alone
-          : gb * gb * nB * nB * (held ? (stB ? 0.75 * (pb.full - pb.low) * eqf + pb.low * lfB : pb.karRest * eqf + pb.karLow * lfB) : (pb.full - pb.low) * eqf + pb.low * lfB) + (layer && jb < layer.beats ? gb * gb * nB * nB * pb.low * 0.5 : 0); }
-      const lvl2 = 10 * Math.log10(PA + PB + 1e-12); pts.push([tj, clamp(target - 1 - lvl2, 0, 5)]);
+          : gb * gb * nB * nB * (held ? (stB ? (sh ? sh.hi * eqf + sh.low * lfB : 0.75 * (pb.full - pb.low) * eqf + pb.low * lfB) : pb.karRest * eqf + pb.karLow * lfB) : (pb.full - pb.low) * eqf + pb.low * lfB) + (layer && jb < layer.beats ? gb * gb * nB * nB * pb.low * 0.5 : 0); }
+      const lvl2 = 10 * Math.log10(PA + PB + 1e-12); window.__rider.push([jb, +(10 * Math.log10(PA + 1e-12)).toFixed(1), +(10 * Math.log10(PB + 1e-12)).toFixed(1), +lvl2.toFixed(1), +target.toFixed(1)]); tl.push(PA + PB); pbl.push(PB); tjs.push(tj);
     }
+    // (10.38) BEAT FILL: where the new song's own part drops out to a quiet passage (5 dB or more under the middle of the 16 beats around
+    // it), the two beats before the gap are looped from its instrumental (its beat, no words) and laid under the gap, each beat only as
+    // loud as it takes to bring the mix back to the level it holds around the gap (never more). The rider counts the fill in.
+    const fills = [], Lf = master && stB && to.bp && to.bp.layers && to.stem && to.stem.scale > 0 ? to.bp.layers.find(x => x.out === to.inorm) : null;
+    const dbT = tl.map(x => 10 * Math.log10(x + 1e-12));   // (the mix's own level by beat, before any fill)
+    for (let k = 8; Lf && k < pbl.length - 8; k++) {
+      const near = [...pbl.slice(k - 8, k), ...pbl.slice(k + 1, k + 9)].map(p => 10 * Math.log10(p + 1e-12)).sort((a, b) => a - b), ref = near[8];
+      if (!(10 * Math.log10(pbl[k] + 1e-12) < ref - 3)) continue;   // (a dip starts here: 3 dB or more under the middle of its 16 beats)
+      let k1 = k; while (k1 + 1 < pbl.length && 10 * Math.log10(pbl[k1 + 1] + 1e-12) < ref - 3) k1++;
+      const jb0 = window.__rider[k][0], jbEnd = window.__rider[k1][0] + 1, sPos = bStart + (jb0 - 2) * P * rBx - Lf.off, sLen = 2 * P * rBx;
+      const p4 = sPos - 2 * P * rBx, Pi = p4 >= 0 && sPos + sLen < Lf.buf.duration ? bandPow(Lf.buf, p4, sPos + sLen).full : 0;   // (the level of the 4 beats it draws from: one hole in the stem does not set the gain)
+      if (jb0 >= 3 && Pi > 0) {
+        const refT = [...dbT.slice(k - 8, k), ...dbT.slice(k + 1, k + 9)].sort((a, b) => a - b)[8];   // (the mix's own level around the gap)
+        const gains = []; for (let q = k; q <= k1; q++) gains.push(Math.min(8, Math.sqrt(Math.max(0, Math.pow(10, refT / 10) - tl[q]) / Pi)));   // (the stem's raw level is about 13 dB under the mix's units: a cap of 2 kept the fill quiet)
+        const src = actx.createBufferSource(), g = actx.createGain(), tA = tCut + jb0 * P, tZ = tCut + jbEnd * P;
+        src.buffer = Lf.buf; src.loop = true; src.loopStart = sPos; src.loopEnd = sPos + sLen; src.playbackRate.value = rBx;
+        src.connect(g); g.connect(bus);
+        g.gain.setValueAtTime(gains[0], tA);
+        for (let q = k + 1; q <= k1; q++) g.gain.linearRampToValueAtTime(gains[q - k], tCut + window.__rider[q][0] * P);
+        g.gain.linearRampToValueAtTime(gains[k1 - k], tZ); g.gain.linearRampToValueAtTime(0, tZ + 0.01);   // (the last beat holds its level, then a 10 ms fade: it used to fade out across that beat)
+        src.start(tA, sPos); src.stop(tZ + 0.05);
+        for (let q = k; q <= k1; q++) { tl[q] += gains[q - k] * gains[q - k] * Pi; window.__rider[q][5] = +(10 * Math.log10(gains[q - k] * gains[q - k] * Pi + 1e-12)).toFixed(1); }
+        fills.push([jb0, jbEnd, gains.map(x => +x.toFixed(2))]);
+      }
+      k = k1;
+    }
+    window.__beatFill = fills;
+    for (let q = 0; q < pbl.length; q++) { const lvl = 10 * Math.log10(tl[q] + 1e-12); window.__rider[q][3] = +lvl.toFixed(1); pts.push([tjs[q], clamp(target - 1 - lvl, 0, 5)]); }   // (the lift: up to 5 dB, toward the target, the fill counted in)
     for (let k = 1; k < pts.length - 1; k++) pts[k][2] = (pts[k - 1][1] + pts[k][1] + pts[k + 1][1]) / 3;   // smooth over 3 beats
     let prev = 0; const ride = [[tM - 0.02, 1, "set"]];
     for (const [tj, raw, sm] of pts) { let v = Math.max(sm ?? raw, raw - 1); v = clamp(v, prev - 3, prev + 3); prev = v; ride.push([tj, Math.pow(10, v / 20), "lin"]); }
@@ -3492,18 +3594,30 @@ async function startProMix() {
     const aQuiet = (a0, a1) => { const f = singFrac(ft, a0, a1); return f != null && f <= 0.03; };
     // A BEAT BREAK MADE FOR THE WORD TEASE: 16 (or 8) beats between the old song's lines, never across the bass swap; the old
     // song's music dips out there and the new song's full beat (kick and bass too) carries the break under the tease
-    let teaseAt = null, teaseBreak = false, teaseLen = 8;
-    if (vocIn != null && singsAt(nt, vocIn) !== false && mode === "beat" && sampleClean(nt, vocIn - 0.5, vocIn + 16 * pB) && tight(nt, vocIn - pB, vocIn + 9 * pB)) {
-      if (warp && warp.info.ok) { const lim = (fadeB != null ? fadeB : SWb) - 4, cands = [];
+    let teaseAt = null, teaseBreak = false, teaseLen = 8, teaseN = 8, teaseMid = false;
+    // (10.37: the words the tease chops come from the new song's first line whose drum map is tight there: if its first line's map is loose, a later line of the new song that sits on the beat is used)
+    let teaseVoc = vocIn;
+    if (vocIn != null && !(tight(nt, vocIn - pB, vocIn + 9 * pB) && sampleClean(nt, vocIn - 0.5, vocIn + 16 * pB)) && vsOk(nt)) {
+      teaseVoc = null;
+      for (const [a] of nt.vs) { if (a < bStart || a > bStart + 64 * pB) continue; if (tight(nt, a - pB, a + 9 * pB) && sampleClean(nt, a - 0.5, a + 16 * pB) && singsAt(nt, a) !== false) { teaseVoc = a; break; } }
+    }
+    if (teaseVoc != null && singsAt(nt, teaseVoc) !== false && mode === "beat" && sampleClean(nt, teaseVoc - 0.5, teaseVoc + 16 * pB) && tight(nt, teaseVoc - pB, teaseVoc + 9 * pB)) {
+      if (TEASE_BREAK && warp && warp.info.ok) { const lim = (fadeB != null ? fadeB : SWb) - 4, cands = [];
         for (const L of [16, 8]) for (let j = 8; j + L <= lim; j += 4) { const e = j + L; if (j < SWb && e > SWb - 2) continue; if (aQuiet(aCut + j * pA, aCut + e * pA)) cands.push([L, j]); }
         cands.sort((x, y) => y[0] - x[0] || Math.abs(x[1] + x[0] - SWb) - Math.abs(y[1] + y[0] - SWb));
         if (cands.length) { teaseLen = cands[0][0]; teaseAt = tCut + cands[0][1] * P; teaseBreak = true; } }
-      if (teaseAt == null && aQuiet(M + (slice - 8) * pA, aCut + pA)) teaseAt = tCut - 8 * beatLoop;
+      if (teaseAt == null && aQuiet(M + (slice - 8) * pA, aCut + pA)) { teaseAt = tCut - 8 * beatLoop; teaseN = 8; }
+      // (10.37: the old song sings through its lead-in on most songs, so the word tease also goes into the first quiet 4-beat
+      // stretch of the old song's own blend before the bass swap: the old music plays on under it, the new song's words are
+      // still held (so they're the only voice there), and the mix's own beats carry the chop)
+      if (teaseAt == null && !TEASE_BREAK) for (let j = 4; j + 8 <= mixEnd - 4 && teaseAt == null; j++) {   // (an 8-beat stretch at least, as the tease is never shorter)
+        const heardNew = !(bHoldT && tCut + j * P >= bHoldT[0] && tCut + j * P < bHoldT[1]) && singsAt(nt, bStart + j * P * rBx) === true;
+        if (!heardNew && aQuiet(aCut + j * pA, aCut + (j + 8) * pA)) { teaseAt = tCut + j * P; teaseN = 8; teaseMid = true; } }
     }
     // CALL AND ANSWER: the old song calls ("Ladies and gentlemen", "Everybody...") while the new beat is in, and the new song
     // answers with its own title line in the old song's gap right after the call, on the next beat
     let answer = null;
-    if (extrasOn("answer") && warp && warp.info.ok && mode === "beat" && Array.isArray(ft.calls) && lastMove !== "answer") { const ta = titleLine(nt);
+    if (extrasOn("answer") && mode === "beat" && Array.isArray(ft.calls) && lastMove !== "answer") { const ta = titleLine(nt);
       if (ta && sampleClean(nt, ta[0] - 0.5, ta[1] + 0.5)) { const bb = nearBeat(nt, ta[0], pB), s0 = Math.max(0, Math.min(ta[0], bb) - 0.03), lenB = Math.ceil((ta[1] + 0.35 - s0) / pB) + 1, lim = Math.min(fadeB != null ? fadeB : mixEnd, mixEnd) - 1;
         for (const c of ft.calls) { const jb = (c[1] - aCut) / pA, j0 = Math.ceil(jb + 0.45); if (jb < 4 || j0 + lenB > lim) continue;
           if (aQuiet(c[1] + 0.08, aCut + (j0 + lenB) * pA)) { answer = { ta, bb, s0, j0, lenB, c }; break; } } } }
@@ -3513,8 +3627,9 @@ async function startProMix() {
     // semitone off key to stay on its beats, so then no sample: each of the 8 lead-in beats within 2.5% of the loop's beat)
     const leadSteady = !gCut.fallback && [0, 1, 2, 3, 4, 5, 6, 7].every(k => Math.abs((gCut(k - 7) - gCut(k - 8)) / beatLoop - 1) <= 0.025);
     const leadOk = (() => { const m = mapQ(ft, M + (slice - 8) * pA, aCut + pA); return !!(m && m.mean >= 5 && m.loose <= 0.25 && Rmix && leadSteady); })();
-    if (!leadOk) { teaseAt = teaseBreak ? teaseAt : null; }
-    const pick = answer ? (lastMove = "answer") : !leadOk ? (teaseBreak && teaseAt != null && extrasOn("tease") ? (lastMove = "tease") : "clean") : extrasOn("tease") && teaseAt != null && ((lastMove !== "tease" && Math.random() < 0.65) || window.__forceMove === "tease") ? (lastMove = "tease") : nextMove(mode, teaseAt != null, riff != null), gN = normGain(nt), aRef = (a0, a1) => [from.el.buf, a0, a1, gL * normGain(ft)];
+    if (!leadOk && !teaseMid) { teaseAt = teaseBreak ? teaseAt : null; }
+    const pick = answer ? (lastMove = "answer") : !leadOk ? ((teaseBreak || teaseMid) && teaseAt != null && extrasOn("tease") ? (lastMove = "tease") : S.extras === "every" ? (lastMove = lastMove === "swell" ? "echo" : "swell") : "clean") : extrasOn("tease") && teaseAt != null ? (lastMove = "tease") : nextMove(mode, teaseAt != null, riff != null), gN = normGain(nt), aRef = (a0, a1) => [from.el.buf, a0, a1, gL * normGain(ft)];
+    window.__extraDbg = { vocIn: vocIn != null ? +((vocIn - tCut) / P).toFixed(1) : null, quietLead: aQuiet(M + (slice - 8) * pA, aCut + pA), leadOk, leadSteady, teaseAt: teaseAt != null ? +((teaseAt - tCut) / P).toFixed(1) : null, teaseMid, teaseN, teaseVoc: teaseVoc != null ? +(teaseVoc - bStart).toFixed(1) : null, teaseGate: teaseVoc != null ? [singsAt(nt, teaseVoc) !== false, sampleClean(nt, teaseVoc - 0.5, teaseVoc + 16 * pB), tight(nt, teaseVoc - pB, teaseVoc + 9 * pB)] : null, quiet8: (() => { let n = 0; for (let j = 4; j + 8 <= mixEnd - 4; j++) if (aQuiet(aCut + j * pA, aCut + (j + 8) * pA)) n++; return n; })(), pick, riff: riff != null, warp: !!(warp && warp.info.ok), nextHook: !!nextHook, ownHook: !!ownHook };   // (for the tests: why each lead-in extra did or didn't play)
     const lvl = (s0, s1, hz) => sampleLevel(to.el.buf, s0, s1, gN, ...aRef(M + (slice - 8) * pA, aCut), hz);   // (the old song's last 8 beats of the lead-in)
     if (pick === "answer") { const { ta, bb, s0, j0, lenB } = answer, T = gridAt(tCut)(j0), st0 = T - (bb - s0) / rBx;
       const g = sampleLevel(to.el.buf, ta[0], ta[1], gN, from.el.buf, aCut + j0 * pA, aCut + (j0 + lenB) * pA, gA * normGain(ft), 280);
@@ -3525,18 +3640,18 @@ async function startProMix() {
     else if (pick === "stabs") { keysStab(to.el.buf, riff, pB, rBx, tCut, beatLoop, lvl(riff, riff + 8 * pB, 380), gridAt(tCut, beatLoop), pbB); moves.push("keyboard stabs from the new song"); }
     else if (pick === "swell") { reverseSwell(to.el.buf, bStart + bPre * pB, pB, rBx, tCut, beatLoop, lvl(bStart + bPre * pB, bStart + (bPre + 2) * pB, 180), gridAt(tCut, beatLoop), pbB); moves.push("reverse swell into the drop"); }
     else if (pick === "tease") {
-      const tb = teaseAt, Pt = teaseBreak ? P : beatLoop, g0 = teaseBreak ? sampleLevel(to.el.buf, vocIn, vocIn + 8 * pB, gN, from.el.buf, aCut, aCut + SWb * pA, gA * normGain(ft), 220) : lvl(vocIn, vocIn + 8 * pB, 220);
-      const L = teaseBreak ? teaseLen : 8, te = tb + L * Pt, tAt = beatBefore(nt, vocIn, pB); wordTease(to.el.buf, tAt, pB, teaseBreak ? rBx : rB, tb, Pt, g0, L, gridAt(tb, Pt), pbB);   // (each chop starts on the song's own beat, so its music and words sit on the mix's beat as they do in the song)
+      const tb = teaseAt, Pt = teaseBreak || teaseMid ? P : beatLoop, g0 = teaseBreak || teaseMid ? sampleLevel(to.el.buf, teaseVoc, teaseVoc + 8 * pB, gN, from.el.buf, aCut, aCut + SWb * pA, gA * normGain(ft), 220) : lvl(teaseVoc, teaseVoc + 8 * pB, 220);
+      const L = teaseBreak ? teaseLen : teaseN, te = tb + L * Pt, tAt = beatBefore(nt, teaseVoc, pB); wordTease(to.el.buf, tAt, pB, teaseBreak || teaseMid ? rBx : rB, tb, Pt, g0, L, gridAt(tb, Pt), pbB);   // (each chop starts on the song's own beat, so its music and words sit on the mix's beat as they do in the song)
       if (teaseBreak) { const n = from.norm.gain, nv = normGain(ft); n.setValueAtTime(nv, tb - 0.25 * P); n.linearRampToValueAtTime(0.12 * nv, tb + 0.25 * P); n.setValueAtTime(0.12 * nv, te - P); n.linearRampToValueAtTime(nv, te);
         if (te <= tSwap - P) { const lg = to.low.gain; lg.setValueAtTime(-30, tb - 0.03); lg.linearRampToValueAtTime(0, tb + 0.03); lg.setValueAtTime(0, te - 0.03); lg.linearRampToValueAtTime(-30, te + 0.03); } }   // (its kick and bass carry the break)
-      moves.push(teaseBreak ? `word tease in a ${L}-beat beat break made at beat ${Math.round((tb - tCut) / P)} (the old song's music dips out, the new beat carries it)` : "word tease in the lead-in"); }
+      moves.push(teaseBreak ? `word tease in a ${L}-beat beat break made at beat ${Math.round((tb - tCut) / P)} (the old song's music dips out, the new beat carries it)` : teaseMid ? `word tease (a vocal sample: the new song's first words) in a ${L}-beat gap of the old song's voice at beat ${Math.round((tb - tCut) / P)}` : "word tease in the lead-in"); }
     else if (pick === "scratch" && (hookFor(nt, ft, Nb) || cleanWordSpan(nt, bStart, bStart + 64 * pB))) { const hk = hookFor(nt, ft, Nb), sl = lvl(bStart, bStart + pB, 160); if (hk && hk.buf) { scratchFx(hk.buf, 0, 60 / hk.h.hook.bpm, Nb / hk.h.hook.bpm, tCut, beatLoop, sl, gridAt(tCut, beatLoop)); moves.push("scratch on a vocal hook"); } else { const w = cleanWordSpan(nt, bStart, bStart + 64 * pB); scratchFx(to.el.buf, w.at, 0.4, rBx, tCut, beatLoop, lvl(w.at, w.at + 0.8, 160), gridAt(tCut, beatLoop)); moves.push("scratch on a sung word of the new song (no flagged words)"); } }
     else if (pick === "echo") { rollFx(from, M, pA, rateA(tempos[bars - 1]), tCut, beatLoop, gL * normGain(ft)); moves.push("beat echo"); }
     else moves.push("clean blend");
     // A SNARE ROLL INTO THE BASS SWAP (about one mix in three): the new song's own snare, quarters, then eighths, then
     // sixteenths over the 8 beats before the swap, rising, landing on the swap's downbeat
     const SWk = warp && warp.info.ok ? SWb : Math.round((tSwap - tCut) / P);   // (10.33: the swap beat of every beat mix, the classic one too)
-    if (extrasOn("roll") && ((warp && warp.info.ok) || Rmix) && mode === "beat" && SWk >= 12 && (S.stack !== false || swapMoveNext())) {
+    if (extrasOn("roll") && ((warp && warp.info.ok) || Rmix || S.extras === "every") && mode === "beat" && SWk >= 12 && (S.stack !== false || S.extras === "every" || swapMoveNext())) {
       const k0 = SWk - 8, busy = (teaseBreak && teaseAt + teaseLen * P > tCut + k0 * P - 0.01) || (answer && answer.j0 + answer.lenB > k0), sh = busy ? null : snareHit(nt, to.el.buf, bStart + bPre * pB, pB);
       if (sh != null) { const gR = Rmix ? gridAt(tCut) : null, bt = k => gR ? gR(k) : warp && warp.T && warp.T[k] != null ? warp.T[k] : tCut + k * P;
         ownSnareRoll(to.el.buf, sh, rBx, bt, SWk, 0.8 * lvl(sh - 0.02, sh + 0.12, 200)); moves.push(`snare roll into the bass swap (the new song's own snare) over beats ${k0}-${SWk}`); }
@@ -3545,9 +3660,9 @@ async function startProMix() {
     // move and the snare roll, the blend gets a vocal hook from the library where neither song sings, a run of the new song's
     // keyboard stabs between the old song's lines, and live percussion riding the new beat after the bass swap. Each one only
     // where it fits, on the mix's real beats (the drum maps), as every other extra
-    if (S.stack !== false && mode === "beat" && Rmix) {   // (10.33: the classic beat mix gets the stack too, not only the MIDI-clock one)
+    if (S.stack !== false && mode === "beat" && (Rmix || S.extras === "every")) {   // (10.33: the classic beat mix gets the stack too, not only the MIDI-clock one)
       const W = !!(warp && warp.info.ok), lim = W ? Math.min(fadeB != null ? fadeB : mixEnd, mixEnd) : Math.round((tEnd - tCut) / P), used = [];
-      if (teaseBreak && teaseAt != null) { const j = (teaseAt - tCut) / P; used.push([j, j + teaseLen]); }
+      if (teaseAt != null && moves.some(m => m.startsWith("word tease"))) { const j = (teaseAt - tCut) / P; used.push([j, j + (teaseBreak ? teaseLen : teaseN)]); }
       if (answer) used.push([answer.j0, answer.j0 + answer.lenB]);
       if (moves.some(m => m.startsWith("snare roll"))) used.push([SWk - 8, SWk]);
       const free = (a, b) => b <= lim && used.every(([u0, u1]) => b <= u0 || a >= u1), vB = bVoiceT != null ? (bVoiceT - tCut) / P : 1e9;
@@ -3556,7 +3671,7 @@ async function startProMix() {
         for (let j = 8; j + need <= Math.min(lim, vB - 1); j += 4) if (free(j - 1, j + need) && aQuiet(aCut + (j - 1) * pA, aCut + (j + need) * pA)) {
           const hp2 = hookFx(hk, tCut + j * P, Nb, Rmix, gridAt(tCut + j * P)); if (hp2) { used.push([j - 1, j + need]); moves.push(`vocal hook “${String(hk.h.hook.text || hk.h.hook.from || "").slice(0, 40)}” at beat ${j}`); } break; } }
       if (riff != null && extrasOn("stabs")) { let done = false;
-        for (const L of [16, 8]) { if (done) break; for (let j = 4; j + L <= Math.min(SWk, lim); j += 4) if (free(j, j + L) && aQuiet(aCut + j * pA, aCut + (j + L) * pA)) {
+        for (const L of [16, 8]) { if (done) break; for (let j = 4; j + L <= (S.extras === "every" ? lim : Math.min(SWk, lim)); j += 4) if (free(j, j + L) && aQuiet(aCut + j * pA, aCut + (j + L) * pA)) {
           const r = keysStabRun(to.el.buf, riff, pB, rBx, gridAt(tCut), pbB, lvl(riff, riff + 8 * pB, 380), j, L / 4); if (r) { used.push([j, j + L]); moves.push(`keyboard stab run from the new song (${L / 4} bars, beats ${j}-${j + L})`); } done = true; break; } } }
       if (extrasOn("perc") && SWk + 8 <= mixEnd) { const pk = percLayer(tCut + SWk * P, 16, P, 0.22, gridAt(tCut + SWk * P)); moves.push(`${pk} percussion riding the new beat after the swap (16 beats)`); }
     }
@@ -3564,6 +3679,34 @@ async function startProMix() {
   // the extended section: live percussion over both locked beats, a snare roll into the mashup
   if (extrasOn("perc") && mode !== "cut" && master && tExt != null && exitAt == null) { const gP = gridAt(tExt), pk = percLayer(tExt, xExt, P, 0.32, gP); mix.percGrid = { even: !!gP.fallback, d0: Math.round((gP(0) - tExt) * 10000) / 10, n: Rmix ? Rmix.length : 0 }; moves.push(`extended beat: ${pk} percussion, snare roll`); }
 
+  // THE OLD-SCHOOL BREAKS ON THE MASTER MIX (10.37: only the beat-mapped path had them, and a master mix never runs that path): a
+  // break from your Beat Loops rides 16 beats under the mix on the mix's own beats, where neither song's voice is heard: once
+  // into the bass swap, and once at the back end. It slides in through a filter sweep and echoes out on the beat
+  if (extrasOn("breaks") && mode === "beat" && master) try {
+    const T = j => gridAt(tCut)(j), aAt = j => wrapA(aCut + j * pA), bAt = j => bStart + j * P * rBx;
+    const heard = j => !!singsAt(ft, aAt(j)) || (!(bHoldT && T(j) >= bHoldT[0] && T(j) < bHoldT[1]) && !!singsAt(nt, bAt(j)));
+    const rideBreakM = (k0, k1) => {
+      for (let j = k0; j < k1; j++) if (heard(j)) return null;
+      const br = bridgeLoop(Nb); if (!br) return null;
+      const L = loopBeatsOf(br); if (!L) return null;   // (its real beats, Apex Loop Beats)
+      const src = actx.createBufferSource(), hp = biq("highpass", 1200, 0.7), g = actx.createGain(), send = actx.createGain(), dl = actx.createDelay(4), fb = actx.createGain(), fhp = biq("highpass", 300, 0.7), flp = biq("lowpass", 6000, 0.7), wet = actx.createGain();
+      src.buffer = br.buf; src.loop = true; src.loopStart = L[0]; src.loopEnd = L[16];
+      for (let j = k0; j < k1; j++) { const i = (j - k0) % 16; src.playbackRate.setValueAtTime(clamp((L[i + 1] - L[i]) / (T(j + 1) - T(j)), 0.5, 2), T(j)); }
+      const lv = 0.63 * sampleLevel(br.buf, L[0], L[16], 0.8, from.el.buf, aAt(k0), aAt(k0) + 16 * pA, gA * normGain(ft), 140), Pb = T(k1) - T(k1 - 1);
+      hp.frequency.setValueAtTime(1200, T(k0) - 0.01); hp.frequency.exponentialRampToValueAtTime(140, T(k0 + 1));   // in: a filter sweep
+      g.gain.setValueAtTime(0.0001, T(k0) - 0.01); g.gain.linearRampToValueAtTime(lv, T(k0 + 1)); g.gain.setValueAtTime(lv, T(k1) - 0.5 * Pb); g.gain.linearRampToValueAtTime(0.0001, T(k1) + 0.02);
+      const bEcho = echoLeft > 0; if (bEcho) echoLeft--; dl.delayTime.value = Math.min(3.9, 0.75 * Pb); fb.gain.value = 0.45; wet.gain.value = bEcho ? 0.6 : 0;   // out: the echo (only on an echo mix)
+      send.gain.setValueAtTime(0, T(k1 - 2)); send.gain.linearRampToValueAtTime(1, T(k1 - 1)); send.gain.setValueAtTime(1, T(k1)); send.gain.linearRampToValueAtTime(0, T(k1) + 0.05);
+      src.connect(hp); hp.connect(g); g.connect(bus); g.connect(send); send.connect(dl); dl.connect(fhp); fhp.connect(flp); flp.connect(fb); fb.connect(dl); flp.connect(wet); wet.connect(bus);
+      src.start(T(k0), L[0]); src.stop(T(k1) + 0.1);
+      atAudio(T(k1) + 8 * Pb, () => { try { wet.disconnect(); fb.disconnect(); } catch (e) {} });
+      return br.h.loop.from || "a classic break";
+    };
+    const moments = mixEnd - 16 >= SWb + 8 ? [[Math.max(8, SWb - 16), SWb], [mixEnd - 16, mixEnd]] : [[Math.max(8, SWb - 16), SWb]];   // (the back end rides the old song's exit into the new song's start)
+    const used = moments.map(([a2, b2]) => rideBreakM(a2, b2)).filter(Boolean);
+    if (used.length) moves.push(`old-school breaks sliding in and echoing out: ${used.join(" and ")}`);
+  } catch (e) { moves.push(`break skipped: ${e.message}`); }
+  if (samplesMove) moves.push(samplesMove);
   if (exitAt != null && !(vp && vp.warp)) moves.push(`old song sang to beat ${vp.exit} at full volume, then stepped out behind its filter`);
   if (vp && vp.mashVoice != null) moves.push("mashup: the new song's voice over the old song's instrumental");
   else if (extrasOn("hooks") && vp && !vp.ride && !hookPlan && exitAt == null && ownHook && ownHook.for === nt.id && Math.abs(Nb / ownHook.h.hook.bpm - 1) <= 0.08 && karAt != null && karAt <= tMash + 0.01) {
@@ -3598,7 +3741,7 @@ async function startProMix() {
   checks.push(["Hook", true, hookPlan ? "full sentence in a gap where nobody sings, then echoes out" : "none this time (no clear gap, or not this mix)"]);
   checks.push(["Stems", mode === "cut" || (stA && stB) || !master, mode === "cut" ? "not needed for an filter blend" : !master ? "classic mix: no instrumentals needed (the old song plays whole, then echoes out; no vocal remover)" : stA && stB ? "both songs' real instrumentals in step: clean vocals-out, clean voice for the mashup" : `${stA ? "" : "old song"}${!stA && !stB ? " and " : ""}${stB ? "" : "new song"} without its instrumental here: the vocal remover stands in (add Main Instrumentals for the clean sound)`]);
   checks.push(["Groove", true, mode === "cut" ? "filter blend" : warp && warp.info.ok ? warp.info.bridge ? `break bridge (the new song sings over all of its beat): a classic break (${warp.info.bed}) comes in locked on the old song's beat at 60% and grows to full by beat 32, takes the low end at the bass swap (beat ${SWb}) while the old song's voice rides it, and the new song comes in on the break at beat ${bPre}, once the old song is done and gone` : `hand-over: ${bLayer ? `the new song's sung intro comes in on a beat bed (${warp.info.bed === "its own beat break" ? "its own beat break from later in the song" : `a classic break: ${warp.info.bed}`}, until its own beat comes in)` : `the new song's beat (no words${bPre ? `, its ${bLoopB}-beat groove looped ${Math.round(bPre / bLoopB)}×${warp && warp.passes > 1 ? `, ${warp.passes} stretches of it taking turns` : ""} (seam ${isFinite(bestSeamOut) ? bestSeamOut.toFixed(1) : "?"} dB)` : ""}) comes in at 60% and grows on the 8-beat grid to full by beat 32`}; 16 beats of both beats, then at beat ${SWb} the basslines swap and the old song's voice rides the new beat; the old song is done and gone by beat ${mixEnd}, and the new song's words come in from its beginning${!bLayer && bBeat != null && bBeat - introAt > 2 ? `; it starts on its beat (skipped ${Math.round(bBeat - introAt)} s of intro with no beat)` : ""}` : !master ? `${Math.round((tSwap - tCut) / P)} beats of both songs locked: the new song's intro beat under the old song${bPre ? ` (its first ${bLoopB}-beat groove looped so the intro fills the mix)` : ""}${bBeat != null && bBeat - introAt > 2 ? `; it starts on its beat (skipped ${Math.round(bBeat - introAt)} s of intro with no beat)` : ""}` : S24 ? `24/96/24: the new song enters as a sample beat (its hats and keys, no bass) over the old beat, the old beat is gone by beat ${XIN}, and the new full beat comes in at beat ${Math.round((tBass - tCut) / P)}` : `extended beat: 16 beats of both songs locked with live percussion, then ${vp && vp.mashVoice != null ? "the mashup (new voice over the old beat)" : "the new song steps forward"}`]);
-  checks.push(["Exit", true, mode === "cut" ? `old song's kick and bass step out as the new song's come in; its voice rides to the end of its line (beat ${window.__cutLine != null ? window.__cutLine : 2}), then it lets go over 2 beats (no echo, no cut)` : warp && warp.info.ok ? `old song leaves on a finished line (beat ${Math.round(fadeB != null ? fadeB : mixEnd)}): its last words echo out on the beat and its music fades behind a filter sweep` : !master ? (vp && vp.oldLoop ? `old song's beat (no words) rides under the new one for ${vp.oldLoop.beats} beats, then fades` : vp && vp.echo ? "old song steps out behind its filter as the new voice comes in" : "old song's beat lingers under the new one for 16 beats, then out") : S24 ? "old song's samples are sprinkled from beat 32 to beat 120, and its echo rings out over the last 24 beats" : "old song rides under the new one for 32 beats, then out"]);
+  checks.push(["Exit", true, mode === "cut" ? `old song's kick and bass step out as the new song's come in; its voice rides to the end of its line (beat ${window.__cutLine != null ? window.__cutLine : 2}), then it lets go over 2 beats (no echo, no cut)` : warp && warp.info.ok ? `old song leaves on a finished line (beat ${Math.round(fadeB != null ? fadeB : mixEnd)}): its last words echo out on the beat and its music fades behind a filter sweep` : !master ? (vp && vp.oldLoop ? `old song's beat (no words) rides under the new one for ${vp.oldLoop.beats} beats, then fades` : vp && vp.echo ? "old song steps out behind its filter as the new voice comes in" : "old song's beat lingers under the new one for 16 beats, then out") : S24 ? `old song's samples are sprinkled from beat ${swMid + 8} to beat ${TOT - 4}, and its echo rings out over the last 24 beats` : "old song rides under the new one for 32 beats, then out"]);
   // the swap lands with an impact hit: it marks the drop and fills the instant the basslines trade
   if (mode !== "cut") loadSfx("impact").then(ib => { if (!ib || !mix || mix.to !== to) return; const s0 = actx.createBufferSource(), g0 = actx.createGain(); s0.buffer = ib; g0.gain.value = 0.45;
     s0.connect(g0); g0.connect(bus); s0.start(Math.max(actx.currentTime, tSwap + (bassK || 0) * P - peakTime(ib))); }).catch(() => {});
@@ -3729,7 +3872,7 @@ function scratchRender(src, sr, beats, P, rate) { // src: one beat of the song (
   const n = Math.floor(beats * P * sr), out = new Float32Array(n), L = src.length - 1, a = 1 - Math.exp(-1 / (0.0015 * sr));
   let x = 0, gs = 0;                                                                                           // (the fader's edges take 1.5 ms: no clicks)
   for (let i = 0; i < n; i++) {
-    const p = scratchPlan(i / (P * sr));
+    const p = scratchPlan((i / (P * sr)) % 8);   // (a drop can run past 8 beats: the 8-beat pattern repeats)
     x += p.v * rate;
     while (x < 0 || x > L) x = x < 0 ? -x : 2 * L - x;                                                        // the record's edge: the sound bounces back
     const k = Math.floor(x), f = x - k, y0 = src[Math.max(0, k - 1)], y1 = src[k], y2 = src[Math.min(L, k + 1)], y3 = src[Math.min(L, k + 2)];
@@ -4033,8 +4176,8 @@ function bLowWait(d, t0, tOn) {
 /* THE NEW BEAT BLENDS IN (10.31, Tony's recordings Oct 22: "it just needs a gradual blend"): it rises from nothing on a
    smooth curve, a quarter of its level after 4 beats, half after 8, most of it by 16 and all of it by 24 (or by the swap),
    instead of landing at 60% on the first beat. bRiseAt(jb) is the same curve for the level rider */
-const RISE_PTS = [[0, 0.3], [4, 0.45], [8, 0.6], [12, 0.72], [16, 0.85], [24, 1]];   // (10.33: "the new song beats should be defined": it comes in clearly heard at 30%, then builds)
-function bRiseAt(jb, untilB = 1e9) { const x = Math.min(jb, untilB); if (x >= 24) return 1; for (let k = 1; k < RISE_PTS.length; k++) { const [b1, v1] = RISE_PTS[k], [b0, v0] = RISE_PTS[k - 1]; if (x <= b1) return v0 + (v1 - v0) * (x - b0) / (b1 - b0); } return 1; }
+const RISE_PTS = [[0, 0.3], [8, 0.45], [16, 0.6], [24, 0.8], [32, 1]];   // (10.33: "the new song beats should be defined": it comes in clearly heard at 30%, then builds)
+function bRiseAt(jb, untilB = 1e9) { const x = Math.min(jb, untilB); if (x >= 32) return 1; for (let k = 1; k < RISE_PTS.length; k++) { const [b1, v1] = RISE_PTS[k], [b0, v0] = RISE_PTS[k - 1]; if (x <= b1) return v0 + (v1 - v0) * (x - b0) / (b1 - b0); } return 1; }
 function bRise(t0, P, g, until) {
   const out = [[t0 - 0.01, 0.0001, "set"]], uB = (until - t0) / P;
   for (const [b, v] of RISE_PTS.slice(1)) { if (b >= uB) { out.push([Math.max(t0 + 0.05, until), Math.max(0.0001, bRiseAt(uB) * g), "lin"]); return out; } out.push([t0 + b * P, Math.max(0.0001, v * g), "lin"]); }
@@ -4373,12 +4516,30 @@ async function produceDrop(raw, o, kit = {}) {
   if (m > 0) { const k = 0.95 / m; for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; } }
   return { buf, tv, voiceEnd: ve };
 }
+let lastDropVoice = null;   // (Oct 26: the drop's words, so the next drop starts from a different sample)
+const DROP_BEATS = 17;   // (Oct 26, as asked: a drop's voice lasts at least 8 seconds: 17 beats at 122 BPM is 8.4 s)
+async function dropVoice(P) { // a turntable scratch of 17 beats made from words: a vocal sample (at least 8 seconds long) from another song in your library, from a different
+  // place in it each time (DJ Stylez's clip 3 now and then), so no two drops start the same
+  const hooks = [...st.hooks.values()].filter(h => h.hook && h.hook.bpm && h.id !== lastDropVoice);
+  let src = null, sr = 44100, from = "clip3";
+  const useHook = hooks.length && (lastDropVoice === "clip3" || Math.random() < 0.8);   // (never clip 3 twice in a row: the same words again)
+  for (let tries = 0; useHook && !src && tries < 8; tries++) {
+    const h = hooks[Math.floor(Math.random() * hooks.length)];
+    try {
+      let hb = hookBufs.get(h.id); if (!hb) { const blob = await audioBlob(h.id); hb = await decode(await blob.arrayBuffer()); keepHook(h.id, hb); }
+      if (hb.duration < 8) continue;   // (at least 8 seconds, as asked)
+      const c0 = hb.getChannelData(0), c1 = hb.numberOfChannels > 1 ? hb.getChannelData(1) : c0, n = Math.min(hb.length, Math.floor(10 * hb.sampleRate));
+      sr = hb.sampleRate; src = new Float32Array(n); for (let i = 0; i < n; i++) src[i] = (c0[i] + c1[i]) * 0.5; from = h.id;
+    } catch (e) { src = null; }
+  }
+  if (!src) { const raw = await loadRawDrop("drops/stylez-3.mp3"); if (!raw) return null; sr = raw.sampleRate; const c0 = raw.getChannelData(0), c1 = raw.numberOfChannels > 1 ? raw.getChannelData(1) : c0; src = new Float32Array(raw.length); for (let i = 0; i < raw.length; i++) src[i] = (c0[i] + c1[i]) * 0.5; from = "clip3"; }
+  lastDropVoice = from;
+  const out = scratchRender(src, sr, DROP_BEATS, P, 1), buf = actx.createBuffer(1, out.length, sr); buf.copyToChannel(out, 0); return buf;
+}
 async function playDrop(beat, hitAt, startAt) {
   ensureCtx(); actx.resume().catch(() => {});
-  let pool = dropPool(); if (!pool.length) { if (!hitAt) toast("Turn on at least one drop in Mix settings."); return; }
-  if (pool.length > 1) pool = pool.filter(k => k !== lastDrop);
-  const key = pool[Math.floor(Math.random() * pool.length)]; lastDrop = key;
-  let buf; try { buf = await loadRawDrop(key); } catch (e) { buf = null; }
+  // (Oct 26, as asked: each drop's voice is a turntable scratch of words, from a vocal sample of another song in your library, or DJ Stylez's clip 3 now and then)
+  let buf; try { buf = await dropVoice(beat || 0.5); } catch (e) { buf = null; }
   if (!buf) { if (!hitAt) toast("Couldn't load that drop."); return; }
   // DJ Stylez's drops are already produced, so they play exactly as made, at full volume, and the music never dips.
   const now = actx.currentTime + 0.05, dur = buf.duration, b = beat || 0.5;
@@ -4703,6 +4864,7 @@ async function importDrumMaps(f) {
     const ib = !!(e && e.ib === 1 && !t.isInst); if (ib !== !!t.instBad) { t.instBad = ib; put = true; }
     // (a gated song, or its instrumental: the gate holes the Mac found, lifted as the audio is decoded: see degateBuf)
     const dg = e && Array.isArray(e.dg) && e.dg.length ? e.dg : null; if (JSON.stringify(t.dg || null) !== JSON.stringify(dg)) { t.dg = dg; put = true; }
+    const dp = e && Array.isArray(e.dp) && e.dp.length ? e.dp : null; if (JSON.stringify(t.dp || null) !== JSON.stringify(dp)) { t.dp = dp; put = true; }   // (an instrumental's dropouts, in its song's clock: see repairStem)
     if (put) { try { await dbPut("tracks", t); } catch (x) {} }
   }
   if (nc) { decks.forEach(d => { uncleanDeck(d); cleanDeck(d); }); renderVox(); voxFrame(); prepBgClean(A()); }
@@ -4778,7 +4940,10 @@ function roomHelp(r) {
 async function importFiles(files, extra = {}) {
   ensureCtx(); files = [...files];   // (a copy: Safari empties the picker's own list once the picker is reset)
   for (const f of [...files].filter(f => /\.json$/i.test(f.name) || f.type === "application/json")) await importDrumMaps(f);
-  const list = [...files].filter(f => /^(audio|video)\//.test(f.type) || AUDIO_RX.test(f.name));
+  const deletedNow = deletedNames(), isMusic = f => /^(audio|video)\//.test(f.type) || AUDIO_RX.test(f.name);
+  const list = [...files].filter(f => isMusic(f) && !(deletedNow.has(f.name) && !extra.restore));   // (10.38: a song you deleted stays deleted when its file is picked again)
+  const removedAgain = [...files].filter(f => isMusic(f) && deletedNow.has(f.name) && !extra.restore).length;
+  if (removedAgain) toast(`Skipped ${removedAgain} song${removedAgain === 1 ? "" : "s"} you deleted. They stay deleted.`, 6000);
   if (!list.length && [...files].some(f => /\.json$/i.test(f.name))) return [];
   if (!list.length) { toast("No music or video files were in that selection."); return []; }
   const added = [], pl = extra.noFolder ? null : (extra.playlist || curPl()); st.stopImport = false;
@@ -5101,7 +5266,7 @@ const CRATE_COLORS = ["var(--red)", "var(--gold)", "var(--cyan)", "var(--violet)
 const plTracks = p => p.ids.map(id => st.tracks.get(id)).filter(Boolean);
 const INST_FOLDER = "Main Instrumentals";
 const libAll = () => [...st.tracks.values()].filter(t => !t.isInst); // My DJ Library: every song except the instrumentals (they have their own folder)
-const instMap = () => { const m = new Map(), dropped = new Set([...st.tracks.values()].filter(x => !x.isInst && x.instBad).map(x => x.fileName)); for (const t of st.tracks.values()) if (t.isInst && t.instOf && !t.bad && !dropped.has(t.instOf)) m.set(t.instOf, t); return m; };   // (a song the Mac flagged for dropouts has no instrumental here: its full song plays)
+const instMap = () => { const m = new Map(); for (const t of st.tracks.values()) if (t.isInst && t.instOf && !t.bad) m.set(t.instOf, t); return m; };   // (10.37: every song uses its instrumental; a dropout in one is repaired from its song, see repairStem)
 const totalTime = list => list.reduce((s, t) => s + (t.duration || 0), 0);
 function fmtLong(sec) { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = String(sec % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; }
 function renderSide() {
@@ -5270,7 +5435,7 @@ function renderPlayerText() {
   decks.forEach(d => {
     const el = $("#deck" + d.i), t = d.track;
     el.classList.toggle("live", !!t); el.classList.toggle("act", d === A());
-    el.querySelector(".dt").innerHTML = t ? `<b class="${t.isInst ? "inst" : scanned(t) && t.explicit.length ? "xpl" : ""}" ${d === A() ? `data-act="nowfind" role="button" tabindex="0" title="Show it in the list"` : ""}>${esc(nm(t.title))}</b>${deckKb(d)}<small>${esc(nm(t.artist))}</small>${d === A() ? `<span class="dact"><button type="button" class="${isFav(t.id) ? "on" : ""}" data-act="nowfav" aria-label="${isFav(t.id) ? "Take out of Favorites" : "Add to Favorites"}" aria-pressed="${isFav(t.id)}">♥</button><button type="button" data-act="nowmenu" aria-label="More for the song playing">${ICON_MORE}</button></span>` : ""}` : `<b>Empty</b><small></small>`;
+    el.querySelector(".dt").innerHTML = t ? `<b class="${t.isInst ? "inst" : scanned(t) && t.explicit.length ? "xpl" : ""}" ${d === A() ? `data-act="nowfind" role="button" tabindex="0" title="Show it in the list"` : ""}>${esc(nm(t.title))}</b>${deckKb(d)}<small>${esc(nm(t.artist))}</small>${d === A() ? `<span class="dact"><button type="button" class="${isFav(t.id) ? "on" : ""}" data-act="nowfav" aria-label="${isFav(t.id) ? "Take out of Favorites" : "Add to Favorites"}" aria-pressed="${isFav(t.id)}">♥</button><button type="button" data-act="nowdel" aria-label="Delete this song from the library" title="Delete from the library">🗑️</button><button type="button" data-act="nowmenu" aria-label="More for the song playing">${ICON_MORE}</button></span>` : ""}` : `<b>Empty</b><small></small>`;
   });
   const up = $("#upnext"), cur = A().track, nt = st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null;
   if (!cur) { up.innerHTML = `<span class="lab">Up next</span><div class="what"><span>Pick a song, or:</span></div><button class="upchg" type="button" data-act="libplay">▶ Play my whole library</button><button class="upchg" type="button" data-act="libfind">Search my whole library</button>`; return; }
@@ -5905,6 +6070,39 @@ function quietFor(t, a, b) {
 function uncleanDeck(d) { const buf = d.bp && d.bp.buf; if (buf && d.cleanFor === buf) (d.cleanPatches || []).forEach(p => undoSpan(buf, p)); d.cleanFor = null; d.cleanPatches = null; }
 /* the song's real instrumental for t0..t1 (song seconds), unpacked on its own, lined up to the sample and playing in step
    with the song as a layer of its player. False if this song has no instrumental here (or it can't be lined up). */
+// THE INSTRUMENTAL'S OWN LOUDNESS in a held stretch (10.37): the level rider used to guess it as three quarters of the full song, which missed
+// the stretches where the vocal is loud and the instrumental quiet (the second-mix dips). Now its band power comes from its own audio,
+// at the level it plays (its scale, the same gain the stem is played at)
+function stemHeldPow(d, p, len) {
+  const L = d.bp && d.stem && d.bp.layers.find(x => x.out === d.inorm); if (!L || !(d.stem.scale > 0)) return null;
+  const s = bandPow(L.buf, p - L.off, p - L.off + len), k = d.stem.scale * d.stem.scale;
+  return { hi: (s.full - s.low) * k, low: s.low * k };
+}
+// THE INSTRUMENTAL'S DROPOUTS (10.37): the separation sometimes drops the instrumental out where its song is still sounding, so a mix
+// would go quiet there. Each such stretch (from the Mac, in the song's clock) plays the song's own sound instead, but only where the
+// song is not singing (its voice never comes back), with 5 ms crossfades. Stretches the song has silent too are its music: they stay.
+function repairStem(buf, wins, off, scale, song, songBuf) {
+  if (!buf || !songBuf || !Array.isArray(wins) || !wins.length || !(scale > 0)) return 0;
+  const sr = buf.sampleRate, ssr = songBuf.sampleRate, n = buf.length, nch = buf.numberOfChannels, inv = 1 / scale, ramp = Math.round(0.005 * sr);
+  let done = 0;
+  for (const [a, b] of wins) {
+    if (!(b - a >= 0.03)) continue;
+    let sung = false; for (let p = a; p < b; p += 0.1) if (singsAt(song, p) !== false) { sung = true; break; }
+    if (sung) continue;
+    const i0 = Math.max(0, Math.round((a - off) * sr)), i1 = Math.min(n, Math.round((b - off) * sr)), len = i1 - i0;
+    if (len < 0.03 * sr) continue;
+    for (let c = 0; c < nch; c++) {
+      const out = buf.getChannelData(c), src = songBuf.getChannelData(Math.min(c, songBuf.numberOfChannels - 1));
+      for (let k = 0; k < len; k++) {
+        const j = Math.round((a + k / sr) * ssr); if (j < 0 || j >= src.length) continue;
+        const w = Math.min(1, k / ramp, (len - 1 - k) / ramp);
+        out[i0 + k] = w * src[j] * inv + (1 - w) * out[i0 + k];
+      }
+    }
+    done++;
+  }
+  return done;
+}
 async function loadStem(d, t0, t1) {
   const t = d.track, it = t && !t.isInst && instMap().get(t.fileName); if (!it || !(d.el instanceof BufferPlayer) || !d.bp.buf) return false;
   if (d.stem && d.stem.track === t && d.stem.t0 <= t0 + 0.5 && d.stem.t1 >= t1 - 0.5) return true;
@@ -5917,10 +6115,12 @@ async function loadStem(d, t0, t1) {
     degateBuf(pc.buf, it.dg, pc.t0);   // the instrumental's own gate holes (its piece starts at pc.t0 in the file's clock)
     const dur = pc.buf.duration, at = [0.2, 0.5, 0.8].map(f => pc.t0 + 0.5 + f * Math.max(0, dur - 1.2));
     const al = alignPiece(d.bp.buf, pc.buf, pc.t0, at.map(x => [x, x + 0.4]));
+    window.__stemLog = [...(window.__stemLog || []), { t: t.title.slice(0, 14), t0: +t0.toFixed(1), t1: +t1.toFixed(1), q: al ? +al.q.toFixed(2) : null }].slice(-6);   // (for the tests: how each instrumental lined up)
     if (!al || al.q < 0.5 || d.track !== t) return false;
     const off = al.base / d.bp.buf.sampleRate;
+    window.__repair = { t: t.title.slice(0, 14), windows: it.dp ? it.dp.length : 0, done: repairStem(pc.buf, it.dp, off, al.scale, t, d.bp.buf) };   // the instrumental's dropouts where its song is not singing: the song's own sound (for the tests: how many were repaired)
     setParam(d.inorm.gain, normGain(t) * al.scale); d.bp.clearLayers(); d.bp.addLayer(pc.buf, off, d.inorm);
-    d.stem = { track: t, t0: off + 0.35, t1: off + dur - 0.1, q: +al.q.toFixed(2) };
+    d.stem = { track: t, t0: off + 0.35, t1: off + dur - 0.1, q: +al.q.toFixed(2), scale: al.scale };
     return true;
   })();
   d.stemLoading = { t, p };
@@ -6045,7 +6245,7 @@ function playNext(id) { // "Mix in next": first in the cue, so auto mix blends i
   computeNext(); renderPlayerText(); keepScroll(renderList); saveQueue();
   toast(liveId ? `“${nm(t.title)}” mixes in after this mix.` : `“${nm(t.title)}” mixes in next.`, 3000);
 }
-/* CHANGE WHAT MIXES IN NEXT: skip the song lined up, or pick one of the 3 that mix best out of the song playing (or out of
+/* CHANGE WHAT MIXES IN NEXT: skip the song lined up, or pick one of the 7 that mix best out of the song playing (or out of
    the one mixing in right now): key first, then tempo and groove, the same way the best-mix order chooses */
 function nextOptions(from, n) {
   const liveId = mix ? st.queue[mix.nextI] : null, nextId = st.nextI != null ? st.queue[st.nextI] : null, seen = new Set();
@@ -6060,15 +6260,16 @@ function nextOptions(from, n) {
 }
 function nextPicker() {
   const cur = A().track; if (!cur) return toast("Pick a song or press play first.");
-  const live = mix ? mix.to && mix.to.track : null, from = live || cur, nt = !live && st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null, opts = nextOptions(from, 3);
+  const live = mix ? mix.to && mix.to.track : null, from = live || cur, nt = !live && st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null, opts = nextOptions(from, 7);   // (10.38: seven choices, close in tempo, key and rhythm, not three)
   const info = t => { const sc = mixScore(from, t); return [t.bpm ? Math.round(t.bpm) + " BPM" : "", t.key || "", sc.ok ? `beat mix ${sc.pct}%` : "smooth fade"].filter(Boolean).join(" · "); };
-  openSheet(`<h2>${live ? "After this mix" : "Mix in next"}</h2><p>${live ? `“${esc(nm(live.title))}” is mixing in now. Pick what comes after it:` : nt ? `Lined up: <b>${esc(nm(nt.title))}</b>. Skip it, or pick one of the 3 that mix best out of “${esc(nm(from.title))}”:` : `The 3 that mix best out of “${esc(nm(from.title))}”:`}</p>
+  openSheet(`<h2>${live ? "After this mix" : "Mix in next"}</h2><p>${live ? `“${esc(nm(live.title))}” is mixing in now. Pick what comes after it:` : nt ? `Lined up: <b>${esc(nm(nt.title))}</b>. Skip it, or pick one of the 7 that mix best out of “${esc(nm(from.title))}”:` : `The 7 that mix best out of “${esc(nm(from.title))}”:`}</p>
     <div class="menu">${opts.map((t, i) => `<button type="button" data-np="${i}" class="${i === 0 ? "go" : ""}"><b>${esc(nm(t.title))}</b>${t.artist ? " · " + esc(nm(t.artist)) : ""}<br><small>${esc(info(t))}</small></button>`).join("") || `<div style="padding:8px 12px;color:var(--muted)">No other songs left to pick from in this list.</div>`}
     <button type="button" data-np="find">🔍 Search my whole library for a song</button>
     ${!live ? `<button type="button" data-np="lib">Mix my whole library after this song (best mixes first)</button>` : ""}
-    ${nt ? `<button type="button" data-np="skip">Skip “${esc(nm(nt.title))}”</button>` : ""}</div><div class="foot"><button class="btn" type="button" data-close>Cancel</button></div>`, sh => {
+    ${nt ? `<button type="button" data-np="skip">Skip “${esc(nm(nt.title))}”</button><button type="button" class="danger" data-np="del">Delete “${esc(nm(nt.title))}” from the library</button>` : ""}</div><div class="foot"><button class="btn" type="button" data-close>Cancel</button></div>`, sh => {
     sh.querySelectorAll("[data-np]").forEach(b => b.addEventListener("click", () => { closeSheet(); const v = b.dataset.np;
       if (v === "skip") return skipUpNext();
+      if (v === "del") return askDelete(nt.id);
       if (v === "find") return searchSheet({ title: live ? "Pick what comes after this mix" : "Pick the next song", pick: id => { closeSheet(); playNext(id); } });
       if (v === "lib") { const ids = libAll().filter(t => !t.bad).map(t => t.id), o = bestOrder(ids, cur.id).order; st.queue = o; st.qi = Math.max(0, o.indexOf(cur.id)); st.played = new Set([cur.id]); st.queueSource = null; st.forcedNext = false;
         computeNext(); renderPlayerText(); keepScroll(renderList); saveQueue(); return toast(`Your whole library (${ids.length.toLocaleString()} songs) is lined up after this song, best mixes first.`, 4000); }
@@ -6323,11 +6524,16 @@ async function markOldInstrumentals() { // instrumentals added before 6.89 went 
 }
 async function createPlaylist(name, ids = []) { const p = { id: uid(), name, ids, created: Date.now() }; st.playlists.push(p); await dbPut("playlists", p); return p; }
 async function removeFromPl(id, p = curPl()) { if (!p) return; p.ids = p.ids.filter(x => x !== id); await dbPut("playlists", p); if (st.queueSource === p.id) syncQueue(); renderAll(); toast(`Taken out of “${p.name}”.`, 2500); }
+// (10.38) THE SONGS YOU DELETED: their file names, kept on this device, so a file picked again (a download, a refresh) does not bring them back
+function deletedNames() { try { return new Set(JSON.parse(localStorage.getItem("cb.deletedNames") || "[]")); } catch (e) { return new Set(); } }
+function markDeleted(name) { if (!name) return; try { const s = deletedNames(); s.add(name); localStorage.setItem("cb.deletedNames", JSON.stringify([...s])); } catch (e) {} }
 async function deleteTrack(id, quiet) {
   if (decks.some(d => d.track && d.track.id === id)) return quiet ? null : toast("That song is playing. Skip past it, then delete it.");
   const gone = st.tracks.get(id);   // (the song as it was, for its hooks below)
+  markDeleted(gone && gone.fileName);   // (10.38: remembered, so picking the same file again does not bring it back)
   st.tracks.delete(id); await dbDel("tracks", id); await dbDel("audio", id); await dbDel("files", id); dbDel("audio", "patch-" + id).catch(() => {}); sessionAudio.delete(id);
   for (const p of st.playlists) if (p.ids.includes(id)) { p.ids = p.ids.filter(x => x !== id); await dbPut("playlists", p); }
+  st.cue = st.cue.filter(x => x !== id);   // (a deleted song leaves the cue too)
   const qi = st.queue.indexOf(id); if (qi >= 0) { st.queue.splice(qi, 1); if (qi < st.qi) st.qi--; st.forcedNext = false; computeNext(); }
   if (st.sel) st.sel.delete(id);
   // (its own vocal hooks go with it: a hook is a piece of the song, and a deleted song never comes back in a mashup)
@@ -6385,10 +6591,11 @@ function settingsSheet() {
   openSheet(`<h2>Mix settings</h2><div class="opts">
     <div class="opt"><span>Transition style</span>${seg("style", [["beatmix", "Beat mix (smooth, beat on beat)"], ["vocal", "Vocal lead-in"], ["mixup", "Mix it up"], ["echo", "Echo drop"], ["filter", "Filter sweep"], ["blend", "Smooth blend"]])}<small>Beat mix: the new song starts on its first beat, locked beat-on-beat and hi-hat-on-hi-hat under the old song's last phrase, with the vocals stepped back so the beats ride together. On the phrase the basslines trade places, the new song's vocals come in, and the old song fades out over 16 beats. Songs that don't match well enough fade instead of forcing a mix. Vocal lead-in: the new song comes in with its bass cut, so its vocals ride over the old beat. On the next phrase the basslines trade places and the old song fades away. If two songs are too far apart in tempo to lock together, that mix uses a filter sweep instead.</small></div>
     <div class="opt"><span>Extra effect at the bass swap</span>${seg("flavor", [["surprise", "Surprise me"], ["echo", "Echo out"], ["stutter", "Beat stutter"], ["reverb", "Reverb wash"], ["riser", "Noise riser"], ["brake", "Turntable brake"], ["none", "None"]])}</div>
+    <div class="opt"><span>Extras on each mix</span>${seg("extras", [["every", "Every mix"], ["some", "Sometimes"]])}<small>The extras we built: the word tease, keyboard stabs and riffs, reverse swell, beat echo, scratch, snare roll, percussion, the old song's samples, and vocal hooks and breaks where your library has them. Every mix puts some on, laid on the beat and never dipping the level. Sometimes keeps the old rotation, where some mixes get none.</small></div>
     <div class="opt"><span>Old song's words over the new beat</span>${seg("vocalRide", [["sometimes", "Sometimes"], ["off", "Off"]])}<small>When the old song is still singing as the new beat lands, its beat drops out and its words ride over the new song until the line ends, then echo out. The new song's own words come in after. Never two voices at once.</small></div>
     <div class="opt"><span>When to mix</span>${seg("mixSpot", [["smart", "At the best spot"], ["end", "Near the end"]])}<small>Best spot waits until at least the middle of the song, then mixes where the old song breaks down or starts a new section. If a song has a Mix out point you set yourself, that always wins.</small></div>
     <div class="opt"><span>Beat mix only when songs match at least</span>${seg("mixMin", [[92, "92%"], [88, "88%"], [84, "84%"], [80, "80%"]])}<small>The match is mostly tempo (how close the beats are) and partly key. Below this, songs fade into each other instead.</small></div>
-    <div class="opt"><span>Mix length</span>${seg("mixBeats", [[96, "96 beats"], [64, "64 beats"], [48, "48 beats"], [32, "32 beats"], [16, "16 beats"]])}<small>How long both beats ride together before the basslines swap. With 64 (the default) every beat mix is 24 beats in, 64 together and 24 out: 112 beats, about 56 seconds at 120 BPM.</small></div>
+    <div class="opt"><span>Mix length</span>${seg("mixBeats", [[216, "216 beats"], [150, "150 beats"], [120, "120 beats"], [96, "96 beats"], [64, "64 beats"], [48, "48 beats"], [32, "32 beats"], [16, "16 beats"]])}<small>How long both beats ride together before the basslines swap. With 64 (the default) every beat mix is 24 beats in, 64 together and 24 out: 112 beats, about 56 seconds at 120 BPM.</small></div>
     <div class="opt"><span>DJ drop</span>
       <div class="opts" style="gap:6px">${DROP_LINES.map(([n, l]) => `<label class="check"><input type="checkbox" data-line="${n}" ${(S.dropOn || []).includes(n) ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>
       ${seg("dropEvery", [[1, "Every mix"], [2, "Every 2nd mix"], [3, "Every 3rd mix"], [0, "Off"]])}
@@ -6529,7 +6736,7 @@ function speakerSheet(outs) {
 $("#btBtn").onclick = speakerButton;
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.35";
+const APP_VERSION = "10.36";
 const CHANGELOG = [
   ["10.35", "October 24, 2026", ["BEAT ECHO: the old beat roll is now a smooth echo. The old song's last bar plays through in one piece, its echo builds into the cut-in and rings out past it (beat mixes)",
     "NO CUT CLICKS: a layer fades out over 60 ms before it stops, and gains ease in and out over 60 ms instead of jumping (a fast fade used to be heard as a cut)",
@@ -6995,6 +7202,7 @@ document.addEventListener("click", e => {
     case "nowfind": findPlaying(); break;
     case "nowfav": if (A().track) toggleFav(A().track.id); break;
     case "nowmenu": nowSheet(); break;
+    case "nowdel": if (A().track) askDelete(A().track.id); break;
     case "nextpick": nextPicker(); break;
     case "dupskip": { const nt = nextTrack(); if (!nt) break; if (mix && mix.to && mix.to.track && mix.to.track.id === nt.id) cancelMix(); skipUpNext(); toast(`Skipped “${nm(nt.title)}”.`); break; }
     case "dupdel": { const nt = nextTrack(), cur = A().track; if (!nt) break;
