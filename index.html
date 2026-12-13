@@ -848,6 +848,8 @@ async function saveAudio(id, buf, type) {
 async function audioBlob(id) {
   const live = sessionAudio.get(id);
   if (live) { try { await live.slice(0, 16).arrayBuffer(); return live; } catch (e) { sessionAudio.delete(id); } }
+  const lt = typeof linkedTrack === "function" && linkedTrack(id);   // (10.39: a linked song plays straight from your music folder, no copy)
+  if (lt) { const f = await linkFile(lt.link).catch(() => null); if (f && f.size) { sessionAudio.set(id, f); return f; } }
   const r = await dbGet("audio", id);
   if (r && r.chunks && r.chunks.length) return new Blob(r.chunks, { type: r.type || "audio/mpeg" });
   const old = await dbGet("files", id).catch(() => null);          // saved by an older version as a Blob
@@ -859,6 +861,7 @@ async function audioBlob(id) {
   return null;
 }
 async function audioSaved(id) { // cheap check, without loading the audio
+  if (typeof linkedTrack === "function" && linkedTrack(id)) return true;   // (10.39: kept in your music folder)
   if (await dbHas("audio", id)) return true;
   try { const old = await dbGet("files", id); if (!old || !old.blob || !old.blob.size) return false; await old.blob.slice(0, 16).arrayBuffer(); return true; } catch (e) { return false; }
 }
@@ -1629,6 +1632,7 @@ async function loadDeck(d, t) { // the same song asked for twice on the same dec
 }
 async function loadDeckNow(d, t) {
   let blob = null; try { blob = await audioBlob(t.id); } catch (e) {}
+  if (!blob && t.link) throw new Error(LINK.ok ? "LINKGONE" : "LINKPERM");
   if (!blob) throw new Error("The audio file for this song is missing. Add it again.");
   if (!blob.size) throw new Error("The file is empty. It may not have finished downloading from iCloud: delete it and add it again.");
   const f = { blob };
@@ -1852,6 +1856,7 @@ async function hardPlayNow(i, opts = {}) {
   unlock(o); o.el.pause(); setParam(o.gain.gain, 0); resetFx(o); o.track = null;
   d.el.pause();
   try { await loadDeck(d, t); } catch (e) {
+    if (e && e.message === "LINKPERM") { st.playing = false; linkAskSheet(); renderTransport(); return; }   // (10.39: the folder needs your OK first)
     // mark it, say why, and keep the music going with the next song
     t.bad = 1; dbPut("tracks", t).catch(() => {}); renderList();
     toast(`“${t.title}” couldn't play: its audio is missing. Skipping it. Menu → Re-add missing songs fixes it.`, 6000);
@@ -5121,7 +5126,7 @@ const workStart = id => lsSet("cb.work", id), workEnd = () => lsSet("cb.work", n
 async function importOne(f) {
   if (f.size > 150e6) throw new Error(`It's ${Math.round(f.size / 1e6)} MB, which looks like a long recording rather than a song, and is too big for a phone to hold.`);
   if (!f.size) throw new Error("The file is empty. If it's in iCloud, open it once in the Files app so it downloads, then add it again.");
-  const id = uid(), buf = await f.arrayBuffer();
+  const id = uid(), buf = await f.arrayBuffer(), lk = linkOf.get(f) || null;   // (10.39: lk = where it lives in your linked music folder)
   let tags = {};
   try { const u = new Uint8Array(buf, 0, 12); tags = strAt(u, 4, 4) === "ftyp" ? readMP4(buf) : readID3(buf); } catch (e) {}
   const fn = nameFromFile(f.name);
@@ -5135,7 +5140,7 @@ async function importOne(f) {
     if (lp && lp.bpm && lp.beats) {
       const h = { id, isLoop: true, loop: lp, title: tags.title || f.name, fileName: f.name, size: f.size, bpm: lp.bpm, added: Date.now() };
       applyLoopBeats(h, loopBeatsFor(f.name));   // (its beats, if the Mac's loop-beats file came in already)
-      await saveAudio(id, buf, f.type); await dbPut("tracks", h); st.loops.set(id, h); return h;
+      if (lk) { h.link = lk; sessionAudio.set(id, f); } else await saveAudio(id, buf, f.type); await dbPut("tracks", h); st.loops.set(id, h); return h;
     }
   }
   if (tags.hook) { // a vocal hook from the Mac: kept with the samples, not in your songs
@@ -5143,7 +5148,7 @@ async function importOne(f) {
     if (hk && hk.bpm) {
       const h = { id, isHook: true, hook: hk, title: tags.title || f.name, fileName: f.name, size: f.size, key: hk.key, bpm: hk.bpm, added: Date.now() };
       applyHookBeats(h, hookBeatsFor(f.name));   // (its beats, if the Mac's hook-beats file came in already)
-      await saveAudio(id, buf, f.type); await dbPut("tracks", h); st.hooks.set(id, h); return h;
+      if (lk) { h.link = lk; sessionAudio.set(id, f); } else await saveAudio(id, buf, f.type); await dbPut("tracks", h); st.hooks.set(id, h); return h;
     }
   }
   const t = { id, title: tags.title || fn.title || f.name, artist: tags.artist || fn.artist || "", bpm: parseFloat(tags.bpm) || null, key: parseKey(tags.key),
@@ -5156,10 +5161,11 @@ async function importOne(f) {
   await takeCleanPatch(t, tags.clean); applyBeats(t, tags.beats);
   // a real copy of the audio, saved as plain binary and read back to prove it landed
   sessionAudio.set(id, f);
-  try { await saveAudio(id, buf, f.type); }
+  if (lk) t.link = lk;   // (10.39: linked: it stays in your music folder, nothing is copied)
+  else try { await saveAudio(id, buf, f.type); }
   catch (e) { if (e && (e.name === "QuotaExceededError" || /quota/i.test(e.message || ""))) throw e; t.unsaved = 1; unsavedCount++; }
   let ok = false;
-  if (f.size < 160e6) {
+  if (f.size < (lk ? 60e6 : 160e6)) {   // (a linked long recording, like a Serato set, is timed but not beat-analyzed: too big to decode at once)
     try {
       workStart(id); const ab = await decodeLite(buf);
       setBusy(`Finding tempo and key: ${t.title}`); await new Promise(r => setTimeout(r, 20));
@@ -5203,7 +5209,7 @@ async function refreshFromFile(t, f) {
   try { if (tags.explicit && tags.apex && /"sc":1/.test(tags.apex)) t.explicit = JSON.parse(tags.explicit); } catch (e) {}
   await takeCleanPatch(t, tags.clean); applyBeats(t, tags.beats);
   if (tags.inst) { let ii = {}; try { ii = JSON.parse(tags.inst); } catch (e) {} Object.assign(t, { isInst: true, instOf: ii.of || "", explicit: [], cleanChecked: 1 }); }
-  sessionAudio.set(t.id, f); if (!(await dbHas("audio", t.id))) await saveAudio(t.id, buf.slice(0), f.type); t.size = f.size; t.fine = 0; delete t.bad;
+  const lk = linkOf.get(f); sessionAudio.set(t.id, f); if (lk) t.link = lk; else if (!(await dbHas("audio", t.id))) await saveAudio(t.id, buf.slice(0), f.type); t.size = f.size; t.fine = 0; delete t.bad;
   await dbPut("tracks", t); return true;
 }
 
@@ -6642,6 +6648,7 @@ function folderMenu() {
   openSheet(`<h2>Folders</h2>
     <form class="newpl" id="fm-new" style="display:flex"><input id="fm-name" placeholder="New folder title" aria-label="New folder title" maxlength="60"><button class="btn primary" type="submit">Create folder</button></form>
     <div class="seg"><button type="button" id="fm-import">Bring in a folder from this device</button></div>
+    ${canLink() ? `<div class="seg"><button type="button" id="fm-link">${LINK.root ? "Rescan my linked music folder" : "Link my music folder (plays in place, no copies)"}</button></div>` : ""}
     <div class="fm" id="fm-list"></div>
     <div class="foot"><button class="btn" type="button" data-close>Done</button></div>`, s => {
     const list = () => {
@@ -6658,6 +6665,7 @@ function folderMenu() {
     list();
     s.querySelector("#fm-new").addEventListener("submit", async e => { e.preventDefault(); const n = s.querySelector("#fm-name").value.trim(); if (!n) return; await createPlaylist(n); s.querySelector("#fm-name").value = ""; renderSide(); list(); toast(`Folder “${n}” created. Tap its “Add songs” button to fill it.`, 6000); });
     s.querySelector("#fm-import").onclick = () => { closeSheet(); $("#folder").click(); };
+    const lb = s.querySelector("#fm-link"); if (lb) lb.onclick = () => { closeSheet(); LINK.root ? linkRescan() : linkMusic(); };
   });
 }
 function renameFolder(p, back) {
@@ -6736,7 +6744,7 @@ function speakerSheet(outs) {
 $("#btBtn").onclick = speakerButton;
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.36";
+const APP_VERSION = "10.39";
 const CHANGELOG = [
   ["10.35", "October 24, 2026", ["BEAT ECHO: the old beat roll is now a smooth echo. The old song's last bar plays through in one piece, its echo builds into the cut-in and rings out past it (beat mixes)",
     "NO CUT CLICKS: a layer fades out over 60 ms before it stops, and gains ease in and out over 60 ms instead of jumping (a fast fade used to be heard as a cut)",
@@ -7460,7 +7468,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) kick
   for (const t of st.tracks.values()) if (t.apex && Array.isArray(t.explicit) && !t.explicit.length && !t.cleanChecked && !/\b(clean|radio edit|instrumental)\b/i.test(t.title + " " + (t.fileName || ""))) { delete t.explicit; dbPut("tracks", t).catch(() => {}); }
   // convert songs saved by older versions (Blob) to the reliable format, one at a time, while the app is open
   setTimeout(async () => { let n = 0;
-    for (const t of [...st.tracks.values(), ...st.hooks.values()]) { if (await dbHas("audio", t.id)) continue; try { if (await audioBlob(t.id)) n++; } catch (e) {} await new Promise(r => setTimeout(r, 400)); }
+    for (const t of [...st.tracks.values(), ...st.hooks.values()]) { if (t.link || await dbHas("audio", t.id)) continue; try { if (await audioBlob(t.id)) n++; } catch (e) {} await new Promise(r => setTimeout(r, 400)); }
     if (n) console.log(`converted ${n} songs to the reliable storage format`); }, 6000);
   // songs whose audio went missing (added before 6.79): mark them so they're easy to re-add
   setTimeout(async () => { let n = 0; for (const t of st.tracks.values()) { if (!t.bad && await isBroken(t)) { t.bad = 1; dbPut("tracks", t).catch(() => {}); n++; } } if (n) { renderList(); toast(`${n} song${n === 1 ? "'s" : "s'"} audio went missing (marked ⚠). Add the same files again and they're repaired in place, folders and all.`, 9000); } }, 900);
@@ -7473,6 +7481,151 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) kick
     }
   }, 1500);
 })();
+</script>
+
+<script>
+/* ---------- 10.39: LINKED MUSIC FOLDER (Chrome on a computer) ----------
+   You pick your music folder once (the iCloud "Apex Studios DJ App" folder). Each folder inside it becomes a folder in the app,
+   and its songs play straight from where they are: nothing is copied into the app's storage. The app remembers the folder;
+   after a restart Chrome may ask once more ("Allow"). Phones don't have this, so nothing changes there. */
+const linkOf = new WeakMap();                      // a File picked from the linked folder → its path inside that folder
+const LINK = { root: null, ok: false, dirs: new Map(), asked: false };
+const LINK_SKIP = /^(problem files|removed songs|untitled folder)/i;   // top folders that are not music to play
+const canLink = () => typeof window.showDirectoryPicker === "function" && window.self === window.top;
+const linkedTrack = id => { const t = st.tracks.get(id) || st.hooks.get(id) || st.loops.get(id); return t && t.link ? t : null; };
+async function linkRootLoad() {
+  if (LINK.root) return LINK.root;
+  try { const r = await dbGet("files", "__linkroot__"); if (r && r.handle) { LINK.root = r.handle; LINK.ok = (await r.handle.queryPermission({ mode: "read" })) === "granted"; } } catch (e) {}
+  return LINK.root;
+}
+async function linkAllow() {   // needs a tap or a key press (the XL's keys count)
+  if (!(await linkRootLoad())) return false;
+  try { LINK.ok = (await LINK.root.requestPermission({ mode: "read" })) === "granted"; } catch (e) { LINK.ok = false; }
+  if (LINK.ok) toast(`Music folder “${LINK.root.name}” connected.`, 3000);
+  return LINK.ok;
+}
+async function linkFile(path) {
+  if (!(await linkRootLoad())) return null;
+  if (!LINK.ok) { try { LINK.ok = (await LINK.root.queryPermission({ mode: "read" })) === "granted"; } catch (e) {} if (!LINK.ok) return null; }
+  const parts = String(path).split("/"), name = parts.pop(); let dir = LINK.root, key = "";
+  for (const p of parts) { key += "/" + p; let d = LINK.dirs.get(key); if (!d) { d = await dir.getDirectoryHandle(p); LINK.dirs.set(key, d); } dir = d; }
+  return (await dir.getFileHandle(name)).getFile();
+}
+function linkAskSheet() {
+  if (LINK.asked) return; LINK.asked = true;
+  openSheet(`<h2>Connect your music folder</h2><p>Your songs play straight from <b>${esc(LINK.root ? LINK.root.name : "your music folder")}</b>. Chrome needs your OK once after a restart. Press <b>Connect</b>, then <b>Allow</b> (pick “Allow on every visit” if Chrome offers it).</p>
+    <div class="foot"><button class="btn" type="button" data-close>Not now</button><button class="btn primary" type="button" id="lkGo">Connect</button></div>`,
+    sh => { sh.querySelector("#lkGo").onclick = async () => { closeSheet(); LINK.asked = false; if (await linkAllow() && !st.playing) togglePlay(); }; }, () => { LINK.asked = false; });
+}
+async function linkMusic() {   // pick the folder (once)
+  if (!canLink()) return toast("Linking a music folder works in Chrome on a computer. On the phone, use Folders → Bring in a folder.", 6000);
+  let root; try { root = await window.showDirectoryPicker({ id: "apexmusic", mode: "read" }); } catch (e) { return; }
+  LINK.root = root; LINK.ok = true; LINK.dirs.clear();
+  await dbPut("files", { id: "__linkroot__", handle: root, name: root.name, at: Date.now() });
+  return linkScan();
+}
+async function linkUse(handle) {   // (tests: link a folder handle the app already has)
+  LINK.root = handle; LINK.ok = true; LINK.dirs.clear();
+  await dbPut("files", { id: "__linkroot__", handle, name: handle.name, at: Date.now() }); return linkScan();
+}
+async function linkRescan() { if (!(await linkRootLoad())) return linkMusic(); if (!LINK.ok && !(await linkAllow())) return; return linkScan(); }
+async function linkScan() {   // every folder inside becomes an app folder; songs already in the app are just filed, new ones are linked
+  ensureCtx(); setBusy(`Reading ${LINK.root.name}…`);
+  const groups = new Map(); let seen = 0;
+  async function walk(dir, path, top, depth) {
+    for await (const [name, h] of dir.entries()) {
+      if (name.startsWith(".")) continue;
+      if (h.kind === "directory") { if (depth === 0 && LINK_SKIP.test(name)) continue; if (depth < 5) await walk(h, path + name + "/", top == null ? name : top, depth + 1); continue; }
+      if (!AUDIO_RX.test(name) && !/\.json$/i.test(name)) continue;
+      try { const f = await h.getFile(); linkOf.set(f, path + name); const g = top == null ? "" : top; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(f); if (++seen % 200 === 0) setBusy(`Reading ${LINK.root.name}: ${seen.toLocaleString()} files…`); } catch (e) {}
+    }
+  }
+  try { await walk(LINK.root, "", null, 0); } catch (e) { setBusy(""); return toast(`Couldn't read the folder. ${e.message || ""}`, 6000); }
+  const names = [...groups.keys()].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));   // loose files (drum maps, beat files) first
+  let total = 0, folders = 0;
+  for (const g of names) {
+    if (st.stopImport) break;
+    const files = groups.get(g), added = await importFiles(files, { noFolder: true, quiet: true });
+    const songs = added.filter(t => t && t.id && !t.isInst && st.tracks.has(t.id));
+    if (g && songs.length) {
+      const pl = st.playlists.find(p => p.name.toLowerCase() === g.toLowerCase()) || await createPlaylist(g, []);
+      for (const t of songs) if (!pl.ids.includes(t.id)) pl.ids.push(t.id);
+      await dbPut("playlists", pl); folders++;
+    }
+    total += files.length;
+  }
+  setBusy(""); renderAll();
+  toast(`Linked ${LINK.root.name}: ${total.toLocaleString()} files in ${folders} folder${folders === 1 ? "" : "s"}. Nothing was copied.`, 7000);
+}
+addEventListener("load", () => setTimeout(async function linkStart(tries = 0) {
+  if (!canLink()) return;
+  if (!db && tries < 20) return setTimeout(() => linkStart(tries + 1), 500);
+  if (await linkRootLoad() && !LINK.ok && [...st.tracks.values()].some(t => t.link)) linkAskSheet();
+}, 2000));
+
+/* ---------- 10.39: STREAM DECK XL REMOTE ----------
+   An XL key brings the app to the front and types Ctrl+Option+K, a command and Return, for example
+   "folder My Top 300", "beats 64", "mixnow", "auto", "clean", "drop", "rec". The command is caught before anything
+   else sees it (it never lands in the search box). A phone has no such keys, so nothing changes there. */
+const remote = { on: false, buf: "", t: 0 };
+addEventListener("keydown", e => {
+  if (!remote.on && e.ctrlKey && e.altKey && e.code === "KeyK") {
+    remote.on = true; remote.buf = ""; clearTimeout(remote.t); remote.t = setTimeout(() => { remote.on = false; }, 4000);
+    e.preventDefault(); e.stopImmediatePropagation(); return;
+  }
+  if (!remote.on) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.key === "Enter") { remote.on = false; clearTimeout(remote.t); runRemote(remote.buf.trim()); }
+  else if (e.key === "Escape") remote.on = false;
+  else if (e.key === "Backspace") remote.buf = remote.buf.slice(0, -1);
+  else if (e.key.length === 1) remote.buf += e.key;
+}, true);
+const normName = s => String(s || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+function findFolder(name) {
+  const n = normName(name), pls = st.playlists.filter(p => p.ids.length);
+  return pls.find(p => normName(p.name) === n) || pls.find(p => normName(p.name).startsWith(n)) || pls.find(p => normName(p.name).includes(n)) || null;
+}
+function remoteFolder(name) {
+  if (/^(library|all|my dj library)$/i.test(name)) return playLibrary(false);
+  const p = findFolder(name);
+  if (!p) return toast(LINK.root || !canLink() ? `No folder called “${name}” yet.` : `No folder called “${name}” yet. Link your music folder first (Folders → Link my music folder).`, 6000);
+  st.view = p.id; lsSet("cb.view", st.view); st.q = ""; const qb = $("#q"); if (qb) qb.value = ""; renderAll();
+  const ids = plTracks(p).filter(t => !t.bad).map(t => t.id); if (!ids.length) return toast(`“${p.name}” has no songs that can play.`);
+  if (st.playing && A().track) {   // music is on: keep this song, and the next mixes come from the new folder
+    st.queueSource = p.id; st.queueView = st.view; syncQueue(); renderAll();
+    return toast(`Next up from “${p.name}” (${ids.length.toLocaleString()} songs). MIX NOW goes there right away.`, 4500);
+  }
+  if (S.nextMode === "shuffle") { setQueue(ids); hardPlay(Math.floor(Math.random() * st.queue.length)); }
+  else hardPlay(queueBest(ids));
+  toast(`Playing “${p.name}” (${ids.length.toLocaleString()} songs).`, 3000);
+}
+function remoteBeats(n) {
+  const sel = $("#beatSel"), v = String(parseInt(n, 10) || 0);
+  if (!sel || ![...sel.options].some(o => o.value === v)) return toast(`The beat choices are ${[...sel.options].map(o => o.value).join(", ")}.`);
+  sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function runRemote(cmd) {
+  const sp = cmd.indexOf(" "), verb = (sp < 0 ? cmd : cmd.slice(0, sp)).toLowerCase(), arg = sp < 0 ? "" : cmd.slice(sp + 1).trim();
+  st.lastRemote = { cmd, at: Date.now() };
+  const click = sel => { const b = $(sel); if (b) b.click(); };
+  switch (verb) {
+    case "folder": return remoteFolder(arg);
+    case "beats": return remoteBeats(arg);
+    case "mixnow": return mixNow();
+    case "auto": return click("#autoBtn");
+    case "clean": return click("#cleanBtn");
+    case "drop": return click("#dropBtn");
+    case "rec": return click("#recBtn");
+    case "shuffle": return click("#shufBtn");
+    case "repeat": return click("#repBtn");
+    case "next": return skipNext();
+    case "prev": return skipPrev();
+    case "play": return togglePlay();
+    case "link": return LINK.root ? linkRescan() : linkMusic();
+    case "allow": return linkAllow();
+    default: toast(`XL key: unknown command “${cmd}”.`);
+  }
+}
 </script>
 
 <script>
