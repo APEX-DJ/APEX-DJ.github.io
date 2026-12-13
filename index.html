@@ -6769,7 +6769,7 @@ function speakerSheet(outs) {
 $("#btBtn").onclick = speakerButton;
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.41";
+const APP_VERSION = "10.42";
 const CHANGELOG = [
   ["10.35", "October 24, 2026", ["BEAT ECHO: the old beat roll is now a smooth echo. The old song's last bar plays through in one piece, its echo builds into the cut-in and rings out past it (beat mixes)",
     "NO CUT CLICKS: a layer fades out over 60 ms before it stops, and gains ease in and out over 60 ms instead of jumping (a fast fade used to be heard as a cut)",
@@ -7571,7 +7571,7 @@ async function linkScan() {   // every folder inside becomes an app folder; song
   for (const g of names) {
     if (st.stopImport) break;
     const files = groups.get(g), added = await importFiles(files, { noFolder: true, quiet: true });
-    const songs = added.filter(t => t && t.id && !t.isInst && st.tracks.has(t.id));
+    const pre = g + "/", songs = [...new Set([...added.filter(t => t && t.id && st.tracks.has(t.id)), ...[...st.tracks.values()].filter(t => t.link && t.link.startsWith(pre))])];   // (10.42: instrumentals too, so "New Instrumentals" is a folder of its own)
     if (g && songs.length) {
       const pl = st.playlists.find(p => p.name.toLowerCase() === g.toLowerCase()) || await createPlaylist(g, []);
       for (const t of songs) if (!pl.ids.includes(t.id)) pl.ids.push(t.id);
@@ -7651,6 +7651,38 @@ function runRemote(cmd) {
     default: toast(`XL key: unknown command “${cmd}”.`);
   }
 }
+</script>
+
+<script>
+/* ---------- 10.42: VOCAL HOOKS and BEAT LOOPS show as folders in the side list (tap one to see and hear them) ---------- */
+let sampleAudio = null;
+function samplesSheet(kind) {
+  const isH = kind === "hooks", L = [...(isH ? st.hooks : st.loops).values()].sort((a, b) => (a.bpm || 0) - (b.bpm || 0) || String(a.title).localeCompare(String(b.title)));
+  const name = h => isH ? (h.hook && h.hook.from) || h.title : h.title || h.fileName;
+  openSheet(`<h2>${isH ? "Vocal Hooks" : "Beat Loops"}</h2>
+    <p>${L.length.toLocaleString()} ${isH ? "acapella hooks: the mixes lay one over a new song's intro, key-matched and on the beat" : "classic beat loops: the mixes use them as beat bridges"}. Tap ▶ to hear one on its own.</p>
+    <input class="search" id="smpQ" placeholder="Find…" style="width:100%;margin:0 0 8px">
+    <div class="menu" id="smpL" style="max-height:52vh;overflow:auto"></div>
+    <div class="foot">${isH ? `<button class="btn" type="button" id="smpSet">Hook settings</button>` : ""}<button class="btn primary" type="button" data-close>Done</button></div>`, sh => {
+    const draw = q => { const w = String(q || "").toLowerCase().split(/\s+/).filter(Boolean), M = L.filter(h => w.every(x => (name(h) + " " + (h.fileName || "")).toLowerCase().includes(x))).slice(0, 400);
+      sh.querySelector("#smpL").innerHTML = M.map(h => `<div style="display:flex;gap:10px;align-items:center;padding:6px 10px"><button class="btn" type="button" data-smp="${esc(h.id)}" style="padding:4px 12px">▶</button><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(name(h))}</b> <small style="color:var(--muted)">${Math.round(h.bpm || 0)} BPM${h.key ? " · " + esc(h.key) : ""}</small></span></div>`).join("") || `<p>None${w.length ? " match" : " yet"}.</p>`;
+      sh.querySelectorAll("[data-smp]").forEach(b => b.onclick = async () => {
+        if (sampleAudio) { sampleAudio.pause(); const was = sampleAudio.dataset.id; sampleAudio = null; if (was === b.dataset.smp) return; }
+        const blob = await audioBlob(b.dataset.smp).catch(() => null); if (!blob) return toast("That sample's audio isn't reachable right now.");
+        sampleAudio = new Audio(URL.createObjectURL(blob)); sampleAudio.dataset.id = b.dataset.smp; sampleAudio.volume = Math.min(1, S.vol || 0.8); sampleAudio.play().catch(() => {}); }); };
+    draw(""); sh.querySelector("#smpQ").oninput = e => draw(e.target.value);
+    const hs = sh.querySelector("#smpSet"); if (hs) hs.onclick = () => { closeSheet(); hookSheet(); };
+  }, () => { if (sampleAudio) { sampleAudio.pause(); sampleAudio = null; } });
+}
+const renderSideBase = renderSide;
+renderSide = function () {
+  renderSideBase();
+  const f = $("#folders"); if (!f) return;
+  const add = (kind, label, n, c) => n ? `<button class="crate" type="button" data-samples="${kind}" style="--c:${c}"><span class="n">${label}</span><span class="c num">${n.toLocaleString()} sample${n === 1 ? "" : "s"}</span></button>` : "";
+  const html = add("hooks", "Vocal Hooks", st.hooks.size, "#c77dff") + add("loops", "Beat Loops", st.loops.size, "#3ddc97");
+  const plus = f.querySelector(".addpl"); if (html) (plus || f).insertAdjacentHTML(plus ? "beforebegin" : "beforeend", html);
+};
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-samples]"); if (b) { e.preventDefault(); samplesSheet(b.dataset.samples); } });
 </script>
 
 <script>
