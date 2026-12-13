@@ -6744,7 +6744,7 @@ function speakerSheet(outs) {
 $("#btBtn").onclick = speakerButton;
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.39";
+const APP_VERSION = "10.40";
 const CHANGELOG = [
   ["10.35", "October 24, 2026", ["BEAT ECHO: the old beat roll is now a smooth echo. The old song's last bar plays through in one piece, its echo builds into the cut-in and rings out past it (beat mixes)",
     "NO CUT CLICKS: a layer fades out over 60 ms before it stops, and gains ease in and out over 60 ms instead of jumping (a fast fade used to be heard as a cut)",
@@ -7541,7 +7541,7 @@ async function linkScan() {   // every folder inside becomes an app folder; song
     }
   }
   try { await walk(LINK.root, "", null, 0); } catch (e) { setBusy(""); return toast(`Couldn't read the folder. ${e.message || ""}`, 6000); }
-  const names = [...groups.keys()].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));   // loose files (drum maps, beat files) first
+  const names = [...groups.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));   // (10.40) loose files (drum maps, clean patches, genres, beat files) LAST: they apply to songs already in the app, so the songs come in first
   let total = 0, folders = 0;
   for (const g of names) {
     if (st.stopImport) break;
