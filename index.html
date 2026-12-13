@@ -647,6 +647,31 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none}   /* (no pu
 .dt b.inst,#miniTitle.inst{color:var(--orange)}
 /* on its own web address from the Home Screen: stay clear of the clock, notch and rounded corners (all 0 inside the Claude app) */
 .app{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+/* 10.41: computer screens (wide and tall enough): the mix sits big and centered at the top, like the phone's open player;
+   folders stay on the side and the song list fills the rest underneath. Phones and small windows keep their layout. */
+@media (min-width:1100px) and (min-height:700px){
+  .app{grid-template-rows:auto auto minmax(0,1fr)}
+  .player{order:1;padding:20px 40px 16px;gap:16px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .main{order:2}
+  .player::before{top:auto;bottom:0}
+  .player .decks,.player .lower{width:100%;max-width:1760px;margin:0 auto}
+  .decks{grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);gap:30px}
+  .deck{gap:8px 14px}
+  .dl{font-size:66px;width:50px}
+  .dt b{font-size:25px}
+  .dt small{font-size:15px}
+  .bar{height:18px;border-radius:9px}
+  .bar i{border-radius:9px}
+  .dm{font-size:15px}
+  .xf{gap:9px}
+  .xf .track{height:10px;border-radius:5px}
+  .xf .knob{width:22px;height:36px;border-radius:6px}
+  .xf small{font-size:13px}
+  .lower{justify-content:center;gap:12px 18px}
+  .ic{width:50px;height:50px}
+  .ic.big{width:70px;height:70px}
+  .fx .btn,.fx .toggle{font-size:16px;padding-top:10px;padding-bottom:10px}
+}
 </style>
 
 <div class="app" id="app">
@@ -6744,7 +6769,7 @@ function speakerSheet(outs) {
 $("#btBtn").onclick = speakerButton;
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.40";
+const APP_VERSION = "10.41";
 const CHANGELOG = [
   ["10.35", "October 24, 2026", ["BEAT ECHO: the old beat roll is now a smooth echo. The old song's last bar plays through in one piece, its echo builds into the cut-in and rings out past it (beat mixes)",
     "NO CUT CLICKS: a layer fades out over 60 ms before it stops, and gains ease in and out over 60 ms instead of jumping (a fast fade used to be heard as a cut)",
