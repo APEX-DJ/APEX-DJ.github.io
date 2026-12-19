@@ -4007,6 +4007,9 @@ const loopBeatsOf = br => br && Array.isArray(br.h.loop.bt) && br.h.loop.bt.leng
 const loopKicks = h => { const k = h.loop.kicks || [], r = h.loop.rot || 0, L = h.loop.Lb || (h.loop.beats || 16) * 60 / h.loop.bpm; return r ? k.map(x => ((x - r) % L + L) % L).sort((a, b) => a - b) : k; };
 // a break's audio turned round to start on its beat 1 (one loop long: the turn is seamless, as the loop is)
 function rotLoopBuf(buf, h) {
+  if (h.loop.at != null) {   // (10.44: a longer .wav loop: its first 16 beats, cut from its first beat 1)
+    const a = Math.round(h.loop.at * buf.sampleRate), m = Math.min(buf.length - a, Math.round(h.loop.Lb * buf.sampleRate)); if (!(m > 0)) return buf;
+    const o = actx.createBuffer(buf.numberOfChannels, m, buf.sampleRate); for (let c = 0; c < buf.numberOfChannels; c++) o.getChannelData(c).set(buf.getChannelData(c).subarray(a, a + m)); return o; }
   const L = h.loop.Lb || (h.loop.beats || 16) * 60 / h.loop.bpm, n = Math.min(buf.length, Math.round(L * buf.sampleRate)), s = Math.round((h.loop.rot || 0) * buf.sampleRate) % n;
   if (!(s > 0)) return buf; const out = actx.createBuffer(buf.numberOfChannels, n, buf.sampleRate);
   for (let c = 0; c < buf.numberOfChannels; c++) { const a = buf.getChannelData(c), o = out.getChannelData(c); o.set(a.subarray(s, n), 0); o.set(a.subarray(0, s), n - s); }
@@ -4019,6 +4022,18 @@ function bridgeLoop(N, kind = "drums") {
   loopBag = loopBag.filter(id => pool.some(h => h.id === id)); if (!loopBag.length) loopBag = pool.map(h => h.id).sort(() => Math.random() - 0.5);
   const id = loopBag.pop(), h = st.loops.get(id); return { h, buf: loopBufs.get(id) };
 }
+/* only the part of a long .wav loop the mixes use (its 16 beats), so a 2-minute loop unpacks as quickly as a 4-bar one */
+async function loopBytes(h, b) {
+  if (h.loop.at == null || !/\.wav$/i.test(h.fileName || "")) return b.arrayBuffer();
+  const v = new DataView(await b.slice(0, 65536).arrayBuffer()), id = p => String.fromCharCode(v.getUint8(p), v.getUint8(p + 1), v.getUint8(p + 2), v.getUint8(p + 3));
+  let p = 12, rate = 0, block = 0;
+  while (p + 8 <= v.byteLength) { const k = id(p), n = v.getUint32(p + 4, true);
+    if (k === "fmt " && p + 24 <= v.byteLength) { rate = v.getUint32(p + 16, true); block = v.getUint16(p + 20, true); }
+    if (k === "data") { if (!rate || !block) break; const need = Math.min(n, Math.ceil((h.loop.at + h.loop.Lb + 0.1) * rate / block) * block), u = await b.slice(0, p + 8 + need).arrayBuffer(), w = new DataView(u);
+      w.setUint32(4, u.byteLength - 8, true); w.setUint32(p + 4, u.byteLength - p - 8, true); return u; }
+    p += 8 + n + (n & 1); }
+  return b.arrayBuffer();
+}
 async function preloadLoops(N) { // the loops near this tempo, unpacked once (they're small: 4 bars each)
   // a fresh handful each time, closest tempo first with some shuffle, so every break in the library gets its turn; at most
   // 12 kept unpacked at once (each is about 2.6 MB in memory: the phone's memory comes first)
@@ -4027,7 +4042,7 @@ async function preloadLoops(N) { // the loops near this tempo, unpacked once (th
   if (near.length > 12) { const held = near.filter(h => loopBufs.has(h.id)).sort(() => Math.random() - 0.5); for (const h of held.slice(0, Math.max(0, held.length - 9))) loopBufs.delete(h.id); }   // (3 or more swapped for fresh ones each time)
   const want = near.filter(h => !loopBufs.has(h.id)).map(h => [h, Math.abs(N / h.loop.bpm - 1) + Math.random() * 0.03 - (isFavSample(h) ? 0.05 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, Math.max(0, 12 - loopBufs.size));
   for (const h of want) {
-    try { const b = await audioBlob(h.id); loopBufs.set(h.id, rotLoopBuf(csBuf(await decode(await b.arrayBuffer()), h), h)); } catch (e) {}
+    try { const b = await audioBlob(h.id); loopBufs.set(h.id, rotLoopBuf(csBuf(await decode(await loopBytes(h, b)), h), h)); } catch (e) {}
   }
 }
 /* the new song's OWN chorus (its Vocal Hook from the Mac), for the mashup when it doesn't sing there by itself */
@@ -4922,7 +4937,7 @@ async function importDrumMaps(f) {
   if (j && j.chromeShift) return importChromeShift(j.chromeShift);
   if (j && j.patches) return importCleanPatches(j.patches);
   if (j && j.hookBeats) return importHookBeats(j.hookBeats);
-  if (j && j.loopBeats) return importLoopBeats(j.loopBeats);
+  if (j && j.loopBeats) { const w = j.wavLoops ? await importWavLoops(j.wavLoops) : 0, n = await importLoopBeats(j.loopBeats); if (w) toast(`${w.toLocaleString()} .wav loops moved from the songs into Beat Loops.`, 7000); return n + w; }
   const maps = j && j.maps ? j.maps : {}; let n = 0, nc = 0;
   for (const t of [...st.tracks.values(), ...st.loops.values()]) {
     const own = (t.link && maps[t.link]) || maps[t.fileName + "|" + t.size], raw = own || maps[t.fileName]; if (!raw) continue; let e = null; try { e = JSON.parse(raw); } catch (x) { continue; }
@@ -4966,6 +4981,22 @@ let loopBeatsMap = null;
 function loopBeatsFor(name) { if (!loopBeatsMap) loopBeatsMap = lsGet("cb.loopBeats") || {}; return loopBeatsMap[name] || null; }
 function applyLoopBeats(h, lb) { if (!h || !h.loop || !lb || !Array.isArray(lb.bt) || lb.bt.length < 17) return false;
   Object.assign(h.loop, { bt: lb.bt.slice(0, 17), rot: +lb.rot || 0, Lb: +lb.L || (h.loop.beats || 16) * 60 / h.loop.bpm }); return true; }
+/* THE .WAV LOOPS (10.44, "wavLoops" in Apex Loop Beats.json): the loops in the Beat Loops folder that carry no loop tag came in as
+   songs. Each one listed here (by its place in the folder, or its name and size) becomes a beat loop: out of the songs, into Beat
+   Loops. One with its beats measured tight ("bt") can be used by the mixes; the others are only listed. */
+let wavLoops = null;
+const wavLoopOf = (link, name, size) => { if (!wavLoops) return null; const e = (link && wavLoops[link]) || wavLoops[name + "|" + size]; return e && e.size === size ? e : null; };
+const asWavLoop = (t, e) => { const { size, ...lp } = e; return { id: t.id, isLoop: true, loop: { v: 1, from: t.title, ...lp }, title: t.title, fileName: t.fileName, size: t.size, bpm: e.bpm, added: t.added || Date.now(), ...(t.link ? { link: t.link } : {}) }; };
+async function loadWavLoops() { if (!wavLoops) { try { const r = await dbGet("files", "__wavloops__"); wavLoops = (r && r.map) || null; } catch (e) {} } return wavLoops; }
+async function importWavLoops(M) {
+  wavLoops = M; await dbPut("files", { id: "__wavloops__", map: M, at: Date.now() }); let n = 0; const gone = new Set();
+  for (const t of [...st.tracks.values()]) { const e = wavLoopOf(t.link, t.fileName, t.size); if (!e || decks.some(d => d.track === t)) continue;
+    const h = asWavLoop(t, e); await dbPut("tracks", h); st.tracks.delete(t.id); _prepBeats.delete(t.id); st.loops.set(t.id, h); gone.add(t.id); n++; }
+  for (const h of st.loops.values()) { const e = !gone.has(h.id) && wavLoopOf(h.link, h.fileName, h.size); if (e) { h.loop = asWavLoop(h, e).loop; h.bpm = e.bpm; await dbPut("tracks", h); } }
+  if (gone.size) for (const p of [...st.playlists]) { if (!p.ids.some(i => gone.has(i))) continue; p.ids = p.ids.filter(i => !gone.has(i));
+    if (!p.ids.length && p.name.toLowerCase() === "beat loops") { st.playlists = st.playlists.filter(x => x !== p); await dbDel("playlists", p.id).catch(() => {}); if (st.view === p.id) st.view = "all"; } else await dbPut("playlists", p); }
+  loopBufs.clear(); renderAll(); return n;
+}
 async function importLoopBeats(LB) {
   loopBeatsMap = LB; lsSet("cb.loopBeats", LB); let n = 0;
   for (const h of st.loops.values()) if (applyLoopBeats(h, LB[h.fileName])) { n++; try { await dbPut("tracks", h); } catch (x) {} }
@@ -5044,6 +5075,7 @@ async function importFiles(files, extra = {}) {
       if (oldHook.size === list[i].size) continue;
       st.hooks.delete(oldHook.id); hookBufs.delete(oldHook.id); await dbDel("tracks", oldHook.id).catch(() => {}); await dbDel("audio", oldHook.id).catch(() => {});
     }
+    if ([...st.loops.values()].some(h => h.size === list[i].size && (h.link && linkOf.get(list[i]) ? h.link === linkOf.get(list[i]) : h.fileName === list[i].name))) { already++; continue; }   // (10.44: a loop already here is never added twice)
     const have = [...st.tracks.values()].find(t => t.fileName === list[i].name && t.size === list[i].size);
     const older = !have && [...st.tracks.values()].find(t => t.fileName === list[i].name);
     if (older && !decks.some(d => d.track === older)) { try { if (await refreshFromFile(older, list[i])) { added.push(older); continue; } } catch (e) {} }
@@ -5201,6 +5233,8 @@ async function importOne(f) {
     await saveAudio(`drop-stylez-${dropN}`, buf, f.type || "audio/mpeg"); rawDrops.delete(`drops/stylez-${dropN}.mp3`);
     return { isDrop: true, n: dropN, fileName: f.name };
   }
+  if (!tags.loop && /\.wav$/i.test(f.name) && await loadWavLoops()) { const e = wavLoopOf(lk, f.name, f.size);   // (10.44: a .wav loop on the list)
+    if (e) { const h = asWavLoop({ id, title: fn.title || f.name, fileName: f.name, size: f.size, link: lk }, e); if (lk) sessionAudio.set(id, f); else await saveAudio(id, buf, f.type); await dbPut("tracks", h); st.loops.set(id, h); return h; } }
   if (tags.loop) { // a classic beat loop from the Mac (Beat Loops): kept with the samples, for the mixes
     let lp = null; try { lp = JSON.parse(tags.loop); } catch (e) {}
     if (lp && lp.bpm && lp.beats) {
@@ -6815,8 +6849,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.43";
+const APP_VERSION = "10.44";
 const CHANGELOG = [
+  ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
   ["10.43", "December 19, 2026", ["COMPUTERS: the whole app always fits its window, big or small, so no side and no bottom is cut off",
     "COMPUTERS: the Menu opens down in two columns, so all of it shows (its top half used to run off the screen)", "COMPUTERS: big 10 seconds back and 10 seconds forward buttons beside Play", "TIGHTER: classic breaks under a mix now start exactly on the beat (they ran 4 ms early), and the beat echo follows the song beat by beat", "COMPUTERS: every song's beats are timed for Chrome's own decoding (some MP3s sat 12 to 38 ms off there; the iPhone was right)", "COMPUTERS: a Bluetooth button on the front panel (it was only in the Menu), showing which speaker you picked", "TIGHTER: a word tease taken from before a song's first mapped beat now lands on the beat (it could sit 45 ms off)", "Two songs with the same file name in different folders each keep their own beat map", "Phones: the same layout as before, with the tighter timing"]],
   ["10.35", "October 24, 2026", ["BEAT ECHO: the old beat roll is now a smooth echo. The old song's last bar plays through in one piece, its echo builds into the cut-in and rings out past it (beat mixes)",
