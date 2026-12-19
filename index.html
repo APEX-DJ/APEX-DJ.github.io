@@ -672,6 +672,21 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none}   /* (no pu
   .ic.big{width:70px;height:70px}
   .fx .btn,.fx .toggle{font-size:16px;padding-top:10px;padding-bottom:10px}
 }
+/* 10.43: COMPUTERS (html.desk, set by the script below; phones never get it): the whole app is scaled to fit the window, so no side
+   and no bottom is ever cut off, at any window size. Big 10-second buttons and a Bluetooth button sit on the front panel. */
+.sk10,.btq{display:none}
+html.desk,html.desk body{overflow:hidden}
+html.desk .app{width:100%;height:var(--deskH,100%);overflow:hidden}
+html.desk .sk10{display:grid;position:relative;width:58px;border-radius:29px}
+html.desk .sk10 b{font:800 14px/1 var(--mono)}
+html.desk .sk10{grid-auto-flow:column;gap:2px;place-content:center;color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 50%,transparent)}
+html.desk .dm .sk{display:none}
+html.desk .btq{display:inline-flex;align-items:center;gap:7px;max-width:230px;border-color:color-mix(in srgb,#4d9bff 60%,transparent);color:#8fc0ff}
+html.desk .btq svg{width:18px;height:18px;flex:none} html.desk .btq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.desk .sheet{max-height:calc(var(--deskH,100vh) - 24px)}
+/* (the player is on top on a computer: the menu opens down, in two columns; it used to open up, off the top of the screen) */
+html.desk .ddlist{bottom:auto;top:calc(100% + 8px);grid-template-columns:1fr 1fr;width:580px;max-height:calc(var(--deskH,100vh) - 400px);overflow:auto}
+html.desk .ddlist[hidden]{display:none}
 </style>
 
 <div class="app" id="app">
@@ -724,7 +739,9 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none}   /* (no pu
     <div class="lower">
       <div class="transport">
         <button class="ic" id="prevBtn" type="button" aria-label="Previous song" title="Previous song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.2v14H6zM19.5 5v14L9 12z"/></svg></button>
+        <button class="ic sk10" id="back10" type="button" data-sk="-10" aria-label="Back 10 seconds" title="Back 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/></svg><b>10</b></button>
         <button class="ic big" id="playBtn" type="button" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+        <button class="ic sk10" id="fwd10" type="button" data-sk="10" aria-label="Forward 10 seconds" title="Forward 10 seconds"><b>10</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v4h-4"/></svg></button>
         <button class="ic" id="nextBtn" type="button" aria-label="Skip to next song" title="Skip to the next song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.8 5H18v14h-2.2zM4.5 5v14L15 12z"/></svg></button>
         <button class="recbtn" id="recBtn" type="button" aria-pressed="false" aria-label="Record my mix" title="Record your mix"><span class="rdot"></span><span class="rlbl">REC</span><span class="rtime num" id="recTime" hidden>0:00</span></button>
       </div>
@@ -750,6 +767,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none}   /* (no pu
       </div>
       <div class="upnext" id="upnext"></div>
       <div class="tools">
+        <button class="btn btq" id="btQuick" type="button" aria-label="Bluetooth speaker" title="Bluetooth and speakers: choose where the music plays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span id="btName">Bluetooth</span></button>
         <div class="dd" id="menuDD">
           <button class="btn ddbtn" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
           <div class="ddlist" id="menuList" role="menu" hidden>
@@ -1518,6 +1536,7 @@ const PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macinto
 // tell the phone this app plays music, like a music app: it keeps going with the ring switch on silent and in the background
 function playbackSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
 playbackSession();
+const DESK = !PHONE && !FRAMED;   // a computer: the app in its own window or a browser tab
 // THE LOOKAHEAD (10.38): every sound the app plays is held back by this many seconds on its way to the speakers (the mix bus, the reverb
 // and the DJ drops alike), so the leveler reads the music 0.3 s before the speakers get it and can lift a dip before it arrives.
 // Everything is delayed by the same amount, so the decks stay in step with each other, with the drops and with the recording.
@@ -2277,10 +2296,19 @@ function applyBeats(t, raw) {
   if (!raw) return; try { const j = JSON.parse(raw); if (!j || !j.b) return; t.prep = { v: j.v, b: j.b, bar0: j.bar0 | 0, dr: j.dr || "", vo: j.vo || "", fp: j.fp || null, sw: +j.sw || 0, ks: j.ks == null ? null : +j.ks, an: j.an || "snare", q: typeof j.q === "string" ? j.q : null }; _prepBeats.delete(t.id); } catch (e) {}
 }
 const _prepBeats = new Map();
+/* CHROME'S CLOCK (10.43): the drum maps are timed on the iPhone's own decoding of each file. Chrome on a computer decodes some
+   MP3s 12-38 ms later, so there every one of those songs' beats sat that far off. t.cs = this file's difference in ms, measured
+   on the Mac in both browsers ("Apex Chrome Timing.json"). Used in Chrome only: the iPhone and Safari never need it. */
+const CHROME_CLOCK = /\bChrome\//.test(navigator.userAgent);
+/* a vocal hook or a break: Chrome's extra start is cut off its sound, so all its times fit as they are */
+function csBuf(buf, h) {
+  const n = CHROME_CLOCK && h && +h.cs > 0 ? Math.round(h.cs / 1000 * buf.sampleRate) : 0; if (!n || n >= buf.length) return buf;
+  const out = actx.createBuffer(buf.numberOfChannels, buf.length - n, buf.sampleRate); for (let c = 0; c < buf.numberOfChannels; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(n)); return out;
+}
 function prepBeats(t) {   // the song's beat times (seconds, as this app decodes it)
   if (!t || !t.prep || !t.prep.b) return null; if (_prepBeats.has(t.id)) return _prepBeats.get(t.id);
   try { const bin = atob(t.prep.b), u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
-    const dv = new DataView(u.buffer); let x = dv.getUint32(0, true) / 10000; const out = [x]; for (let i = 4; i + 1 < u.length; i += 2) { x += dv.getUint16(i, true) / 10000; out.push(x); }
+    const dv = new DataView(u.buffer); let x = dv.getUint32(0, true) / 10000 + (CHROME_CLOCK ? (+t.cs || 0) / 1000 : 0); const out = [x]; for (let i = 4; i + 1 < u.length; i += 2) { x += dv.getUint16(i, true) / 10000; out.push(x); }
     _prepBeats.set(t.id, out); return out; } catch (e) { return null; }
 }
 /* where in its bar (0-3, 0 = the downbeat: the kick on 1, the snare on 2 and 4) a moment of a song falls, from its drum map */
@@ -3113,7 +3141,7 @@ async function startProMix() {
       // each unbroken run of its beats is played by a source of its own, steered beat by beat, and the runs meet on the beat
       // with a 4 ms crossfade (a loop going round, or the turn passing to another stretch of the song)
       const XF = 0.004, runs = []; let a0 = 0; for (let j = 1; j <= bPre + tail; j++) if (j === bPre + tail || Math.abs(segAt(j)[0] - segAt(j - 1)[1]) > 0.002) { runs.push([a0, j]); a0 = j; }
-      mix.preLoop = runs.map(([a, b]) => { const src = actx.createBufferSource(), e = actx.createGain(), t0 = Math.max(actx.currentTime + 0.005, T[a] - XF); src.buffer = warp.bedBuf;
+      mix.preLoop = runs.map(([a, b]) => { const src = actx.createBufferSource(), e = actx.createGain(), lead = Math.min(XF, segAt(a)[0] / bedRate(a)), t0 = Math.max(actx.currentTime + 0.005, T[a] - lead); src.buffer = warp.bedBuf;   // (10.43: a break file begins right on its beat 1, with nothing before it to lead in from: starting it 4 ms early played the whole loop 4 ms early)
         for (let j = a; j < b; j++) src.playbackRate.setValueAtTime(bedRate(j), j === a ? t0 : T[j]);
         e.gain.setValueAtTime(a ? 0 : 1, t0); if (a) e.gain.linearRampToValueAtTime(1, T[a] + XF); if (b < bPre + tail) { e.gain.setValueAtTime(1, T[b] - XF); e.gain.linearRampToValueAtTime(0, T[b] + XF); }
         src.connect(e); e.connect(g); src.start(t0, Math.max(0, segAt(a)[0] - (T[a] - t0) * bedRate(a))); src.stop(T[b] + XF + 0.03); return src; }); }
@@ -3676,7 +3704,7 @@ async function startProMix() {
         if (te <= tSwap - P) { const lg = to.low.gain; lg.setValueAtTime(-30, tb - 0.03); lg.linearRampToValueAtTime(0, tb + 0.03); lg.setValueAtTime(0, te - 0.03); lg.linearRampToValueAtTime(-30, te + 0.03); } }   // (its kick and bass carry the break)
       moves.push(teaseBreak ? `word tease in a ${L}-beat beat break made at beat ${Math.round((tb - tCut) / P)} (the old song's music dips out, the new beat carries it)` : teaseMid ? `word tease (a vocal sample: the new song's first words) in a ${L}-beat gap of the old song's voice at beat ${Math.round((tb - tCut) / P)}` : "word tease in the lead-in"); }
     else if (pick === "scratch" && (hookFor(nt, ft, Nb) || cleanWordSpan(nt, bStart, bStart + 64 * pB))) { const hk = hookFor(nt, ft, Nb), sl = lvl(bStart, bStart + pB, 160); if (hk && hk.buf) { scratchFx(hk.buf, 0, 60 / hk.h.hook.bpm, Nb / hk.h.hook.bpm, tCut, beatLoop, sl, gridAt(tCut, beatLoop)); moves.push("scratch on a vocal hook"); } else { const w = cleanWordSpan(nt, bStart, bStart + 64 * pB); scratchFx(to.el.buf, w.at, 0.4, rBx, tCut, beatLoop, lvl(w.at, w.at + 0.8, 160), gridAt(tCut, beatLoop)); moves.push("scratch on a sung word of the new song (no flagged words)"); } }
-    else if (pick === "echo") { rollFx(from, M, pA, rateA(tempos[bars - 1]), tCut, beatLoop, gL * normGain(ft)); moves.push("beat echo"); }
+    else if (pick === "echo") { rollFx(from, M, pA, rateA(tempos[bars - 1]), tCut, beatLoop, gL * normGain(ft), gridAt(tCut, beatLoop)); moves.push("beat echo"); }
     else moves.push("clean blend");
     // A SNARE ROLL INTO THE BASS SWAP (about one mix in three): the new song's own snare, quarters, then eighths, then
     // sixteenths over the 8 beats before the swap, rising, landing on the swap's downbeat
@@ -3935,20 +3963,20 @@ function scratchFx(buf, at, pB, rB, tCut, P, gain, G) {
   echoOut(out, G(-1), G(0), P);   // (and it echoes out, in time)
 }
 /* BEAT ROLL: the old song's beat stutters in 8ths, 16ths, then 32nds over the last bar, slamming into the cut-in */
-function rollFx(from, slice0, pA, rate, tCut, P, gain) {   // (BEAT ECHO, not a stutter: the old song's last bar plays through in one piece; its echo builds into the cut-in and rings out past it. Nothing is gated.)
+function rollFx(from, slice0, pA, rate, tCut, P, gain, G) {   // (BEAT ECHO, not a stutter: the old song's last bar plays through in one piece; its echo builds into the cut-in and rings out past it. Nothing is gated.)
   const buf = from.el.buf; if (!buf) return;
   const out = actx.createGain(); out.gain.value = gain * 1.3; out.connect(bus);
   // mute the deck for the bar, slotting into its existing fader moves (it comes back on the cut-in); the echo carries the bar
   const fg = from.gain.gain, t4 = tCut - 4 * P; fg.setValueAtTime(gain / Math.max(1e-3, normGain(from.track)), t4 - 0.004); fg.linearRampToValueAtTime(0.0001, t4 + 0.004); fg.setValueAtTime(0.0001, tCut - 0.02);
   const t0 = tCut - 4 * P, tEnd = tCut + 4 * P;
   const s = actx.createBufferSource(), env = actx.createGain(), dly = actx.createDelay(2), fb = actx.createGain(), wet = actx.createGain();
-  s.buffer = buf; s.playbackRate.value = rate;
+  s.buffer = buf;
   env.gain.setValueAtTime(0.0001, t0 - 0.004); env.gain.linearRampToValueAtTime(1, t0 + 0.06); env.gain.setValueAtTime(1, tCut - 0.03); env.gain.linearRampToValueAtTime(0.0001, tCut + 0.03);
   dly.delayTime.value = 0.75 * P;
   fb.gain.setValueAtTime(0.25, t0); fb.gain.linearRampToValueAtTime(0.6, tCut); fb.gain.linearRampToValueAtTime(0.25, tEnd);
   wet.gain.setValueAtTime(0.0001, t0); wet.gain.linearRampToValueAtTime(0.8, tCut); wet.gain.linearRampToValueAtTime(0.0001, tEnd);
   s.connect(env); env.connect(out); env.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(out);
-  s.start(t0 - 0.004, slice0, 4 * P * rate + 0.01); s.stop(tCut + 0.05);
+  laySample(s, prepBeats(from.track), slice0, G || (x => tCut + x * P), -4, 4, rate); s.stop(tCut + 0.05);   // (10.43: beat for beat on the mix, like every other sample; one even speed drifted up to 18 ms inside the bar)
   setTimeout(() => { for (const n of [s, env, dly, fb, wet, out]) { try { n.disconnect(); } catch (e) {} } }, Math.max(0, (tEnd - actx.currentTime + 1) * 1000));
 }
 /* VOCAL HOOKS (mashups): acapella hooks from other songs, made on the Mac (APEX_HOOK files) */
@@ -3999,7 +4027,7 @@ async function preloadLoops(N) { // the loops near this tempo, unpacked once (th
   if (near.length > 12) { const held = near.filter(h => loopBufs.has(h.id)).sort(() => Math.random() - 0.5); for (const h of held.slice(0, Math.max(0, held.length - 9))) loopBufs.delete(h.id); }   // (3 or more swapped for fresh ones each time)
   const want = near.filter(h => !loopBufs.has(h.id)).map(h => [h, Math.abs(N / h.loop.bpm - 1) + Math.random() * 0.03 - (isFavSample(h) ? 0.05 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, Math.max(0, 12 - loopBufs.size));
   for (const h of want) {
-    try { const b = await audioBlob(h.id); loopBufs.set(h.id, rotLoopBuf(await decode(await b.arrayBuffer()), h)); } catch (e) {}
+    try { const b = await audioBlob(h.id); loopBufs.set(h.id, rotLoopBuf(csBuf(await decode(await b.arrayBuffer()), h), h)); } catch (e) {}
   }
 }
 /* the new song's OWN chorus (its Vocal Hook from the Mac), for the mashup when it doesn't sing there by itself */
@@ -4007,12 +4035,12 @@ let ownHook = null;
 async function preloadOwnHook(nt) {
   ownHook = null; if (S.useHooks === false || !nt || nt.isInst) return;
   const h = [...st.hooks.values()].find(x => x.hook && x.hook.bpm && Array.isArray(x.hook.bt) && x.hook.from === nt.title && hookClean(x)); if (!h) return;
-  try { let buf = hookBufs.get(h.id); if (!buf) { const hb = await audioBlob(h.id); buf = await decode(await hb.arrayBuffer()); keepHook(h.id, buf); } ownHook = { for: nt.id, h, buf }; } catch (e) {}
+  try { let buf = hookBufs.get(h.id); if (!buf) { const hb = await audioBlob(h.id); buf = csBuf(await decode(await hb.arrayBuffer()), h); keepHook(h.id, buf); } ownHook = { for: nt.id, h, buf }; } catch (e) {}
 }
 async function preloadHook(nt, ft) {
   nextHook = null; if (S.useHooks === false || !st.hooks.size || !nt) return;
   const N = Math.round((ft && ft.bpm ? ft.bpm * (A().el.playbackRate || 1) : nt.bpm)), h = pickHook(nt, ft, N); if (!h) return;
-  try { let buf = hookBufs.get(h.id); if (!buf) { const hb = await audioBlob(h.id); buf = await decode(await hb.arrayBuffer()); keepHook(h.id, buf); } nextHook = { for: nt.id, h, buf }; } catch (e) {}
+  try { let buf = hookBufs.get(h.id); if (!buf) { const hb = await audioBlob(h.id); buf = csBuf(await decode(await hb.arrayBuffer()), h); keepHook(h.id, buf); } nextHook = { for: nt.id, h, buf }; } catch (e) {}
 }
 function hookFor(nt, ft, N) { return nextHook && nextHook.for === nt.id && Math.abs(N / nextHook.h.hook.bpm - 1) <= 0.08 ? nextHook : null; }
 /* where a hook's sentence has finished, in seconds into the hook file: the Mac marks it on new hooks (APEX_HOOK v2);
@@ -4104,7 +4132,9 @@ function hookFx(hk, when, N, R, G) {
    other answers with its own title line ("No parking on the dance floor!") in the gap right after the call, on the beat,
    no louder than the music, echoing out. From the Mac's word timings (answers.py: each song's call lines and title lines) */
 function titleLine(t) { const ta = (t && t.titleAt || []).filter(x => x[1] - x[0] >= 0.8 && x[1] - x[0] <= 8); return ta[0] || null; }
-function beatBefore(t, x, P) { const pb = prepBeats(t); if (pb && pb.length > 8) { let lo = 0, hi = pb.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pb[m] <= x) lo = m; else hi = m; } return pb[hi] <= x ? pb[hi] : pb[lo] <= x ? pb[lo] : x; }
+function beatBefore(t, x, P) { const pb = prepBeats(t); if (pb && pb.length > 8) { let lo = 0, hi = pb.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pb[m] <= x) lo = m; else hi = m; } if (pb[lo] > x) {   // (10.43: before the first mapped beat, such as a sung intro: count back in whole beats, never off the beat)
+      const d = pb[1] - pb[0], k = Math.min(Math.ceil((pb[0] - x) / d - 1e-6), Math.floor(pb[0] / d)); return pb[0] - k * d; }
+    return pb[hi] <= x ? pb[hi] : pb[lo]; }
   const o = t.grid ? t.grid.downbeat : (t.beatOffset || 0); return o + Math.floor((x - o) / P + 1e-6) * P; }   // the song's beat at or just before x
 function nearBeat(t, x, P) { const pb = prepBeats(t); if (pb && pb.length > 8) { let lo = 0, hi = pb.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pb[m] < x) lo = m; else hi = m; } return Math.abs(pb[lo] - x) <= Math.abs(pb[hi] - x) ? pb[lo] : pb[hi]; }
   const o = t.grid ? t.grid.downbeat : (t.beatOffset || 0); return o + Math.round((x - o) / P) * P; }
@@ -4556,7 +4586,7 @@ async function dropVoice(P) { // a turntable scratch of 17 beats made from words
   for (let tries = 0; useHook && !src && tries < 8; tries++) {
     const h = hooks[Math.floor(Math.random() * hooks.length)];
     try {
-      let hb = hookBufs.get(h.id); if (!hb) { const blob = await audioBlob(h.id); hb = await decode(await blob.arrayBuffer()); keepHook(h.id, hb); }
+      let hb = hookBufs.get(h.id); if (!hb) { const blob = await audioBlob(h.id); hb = csBuf(await decode(await blob.arrayBuffer()), h); keepHook(h.id, hb); }
       if (hb.duration < 8) continue;   // (at least 8 seconds, as asked)
       const c0 = hb.getChannelData(0), c1 = hb.numberOfChannels > 1 ? hb.getChannelData(1) : c0, n = Math.min(hb.length, Math.floor(10 * hb.sampleRate));
       sr = hb.sampleRate; src = new Float32Array(n); for (let i = 0; i < n; i++) src[i] = (c0[i] + c1[i]) * 0.5; from = h.id;
@@ -4877,15 +4907,26 @@ function probeDuration(blob) {
 const AUDIO_RX = /\.(mp3|m4a|mp4|m4v|aac|wav|aif|aiff|flac|ogg|oga|opus|webm|mov|caf)$/i;
 /* THE MAC'S DRUM MAPS, all in one small file ("Apex Drum Maps.json" from the Mac): each song's map goes onto that song in
    the library (matched by its file name) and is kept with it; no audio is copied again */
+function mapFits(t, e) {   // does this map cover this file, start to end? (a map from another file of the same name doesn't)
+  const b = prepBeats({ id: {}, prep: { b: e.b } }); if (!b || b.length < 2 || !(t.duration > 0)) return true;
+  return b[b.length - 1] <= t.duration + 2 && !([...st.tracks.values()].some(u => u !== t && u.fileName === t.fileName) && b[b.length - 1] < 0.6 * t.duration);
+}
+async function importChromeShift(M) {
+  let n = 0; for (const t of [...st.tracks.values(), ...st.loops.values(), ...st.hooks.values()]) { const v = t.link && M[t.link] != null ? M[t.link] : M[t.fileName]; if (v == null || (+t.cs || 0) === +v) continue;
+    t.cs = +v; _prepBeats.delete(t.id); hookBufs.delete(t.id); loopBufs.delete(t.id); try { await dbPut("tracks", t); } catch (x) {} n++; }
+  toast(n ? `${n.toLocaleString()} songs' beats are now timed for this browser.` : "Every song's beats are already timed for this browser.", 7000); return n;
+}
 async function importDrumMaps(f) {
   let j; try { j = JSON.parse(await f.text()); } catch (e) { toast("That drum-maps file couldn't be read."); return 0; }
   if (j && j.genres && j.songs) return importGenres(j);
+  if (j && j.chromeShift) return importChromeShift(j.chromeShift);
   if (j && j.patches) return importCleanPatches(j.patches);
   if (j && j.hookBeats) return importHookBeats(j.hookBeats);
   if (j && j.loopBeats) return importLoopBeats(j.loopBeats);
   const maps = j && j.maps ? j.maps : {}; let n = 0, nc = 0;
   for (const t of [...st.tracks.values(), ...st.loops.values()]) {
-    const raw = maps[t.fileName]; if (!raw) continue; let e = null; try { e = JSON.parse(raw); } catch (x) { continue; }
+    const own = (t.link && maps[t.link]) || maps[t.fileName + "|" + t.size], raw = own || maps[t.fileName]; if (!raw) continue; let e = null; try { e = JSON.parse(raw); } catch (x) { continue; }
+    if (!own && e && e.b && !mapFits(t, e)) continue;   // (10.43: two files can share a name, a 32-beat loop and its 2-minute one: never the other one's map)
     let put = false; if (e && e.b) { applyBeats(t, raw); if (t.prep) { put = true; n++; } }
     // the song's cuss words, as the Mac checked them (with any you marked yourself): Clean takes out just those words
     if (e && (Array.isArray(e.cl) || Array.isArray(e.ta))) { t.calls = Array.isArray(e.cl) ? e.cl : []; t.titleAt = Array.isArray(e.ta) ? e.ta : []; put = true; }   // its call lines and title lines (call and answer)
@@ -5737,7 +5778,7 @@ function breakDrop(d) {
   if (breakDropFor.kind === "hook") {
     const N = Math.round(t.bpm * (d.el.playbackRate || 1)), h = pickHook(t, null, N), room = pick[1] - pick[0];
     if (!h) breakDropFor.kind = "drop";
-    else (async () => { try { let buf = hookBufs.get(h.id); if (!buf) { const hb = await audioBlob(h.id); buf = await decode(await hb.arrayBuffer()); keepHook(h.id, buf); }
+    else (async () => { try { let buf = hookBufs.get(h.id); if (!buf) { const hb = await audioBlob(h.id); buf = csBuf(await decode(await hb.arrayBuffer()), h); keepHook(h.id, buf); }
       const hk = { for: t.id, h, buf }, len = (hookEnd(hk) - (h.hook.lead || 0)) / (h.hook.bpm / 60) * (60 / N) + 3 * 60 / N;   // its sentence + the echo, in seconds
       if (breakDropFor && breakDropFor.id === t.id) { if (len <= room / (d.el.playbackRate || 1)) breakDropFor.hk = hk; else breakDropFor.kind = "drop"; } } catch (e) { if (breakDropFor) breakDropFor.kind = "drop"; } })();
   }
@@ -5794,9 +5835,9 @@ function hookSheet() {
     if (el.hasAttribute("title")) { el.dataset.tip = el.getAttribute("title"); el.removeAttribute("title"); } // no slow browser tooltip on top
     const t = text(el); if (!t) { tip.hidden = true; return; }
     tip.textContent = t; tip.hidden = false;
-    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + "px";
-    tip.style.top = (r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8) + "px";
+    const z = zoomNow(), r = el.getBoundingClientRect(), { width: w, height: h } = tip.getBoundingClientRect();
+    tip.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) / z + "px";
+    tip.style.top = (r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8) / z + "px";
   });
   document.addEventListener("scroll", () => { tip.hidden = true; cur = null; }, true);
 })();
@@ -6427,21 +6468,22 @@ function moveSong(id, to) {
   else { st.libOrder = ids; lsSet("cb.libOrder", ids); }
   followMyOrder(); renderPlayerText(); keepScroll(renderList);
 }
+function zoomNow() { return window.__fit ? window.__fit.s : 1; }   // 10.43: how much the page is scaled (1 on phones)
 let drag = null;
 document.addEventListener("pointerdown", e => {
   const g = e.target.closest && e.target.closest("#content .grip"); if (!g || drag) return;
   e.preventDefault();
   const c = $("#content"), row = g.closest(".row"), rows = [...c.querySelectorAll(".row")], i = rows.indexOf(row);
-  const y0 = c.scrollTop, mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 + y0; });
-  drag = { c, row, rows, i, mids, h: row.getBoundingClientRect().height, y: e.clientY, sy: e.clientY, y0, to: i, id: row.dataset.id };
+  const z = zoomNow(), y0 = c.scrollTop * z, mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 + y0; });
+  drag = { z, c, row, rows, i, mids, h: row.getBoundingClientRect().height, y: e.clientY, sy: e.clientY, y0, to: i, id: row.dataset.id };
   try { g.setPointerCapture(e.pointerId); } catch (x) {}
   row.classList.add("dragging"); requestAnimationFrame(dragTick);
 });
 function dragLayout() {
-  const d = drag, dy = d.y - d.sy + d.c.scrollTop - d.y0, me = d.mids[d.i] + dy;
+  const d = drag, dy = d.y - d.sy + d.c.scrollTop * d.z - d.y0, me = d.mids[d.i] + dy;
   let to = 0; d.mids.forEach((m, k) => { if (k !== d.i && m < me) to++; }); d.to = to;
-  d.row.style.transform = `translateY(${dy}px)`;
-  d.rows.forEach((r, k) => { if (k === d.i) return; const s = d.i < to && k > d.i && k <= to ? -d.h : d.i > to && k >= to && k < d.i ? d.h : 0; r.style.transform = s ? `translateY(${s}px)` : ""; });
+  d.row.style.transform = `translateY(${dy / d.z}px)`;
+  d.rows.forEach((r, k) => { if (k === d.i) return; const s = d.i < to && k > d.i && k <= to ? -d.h : d.i > to && k >= to && k < d.i ? d.h : 0; r.style.transform = s ? `translateY(${s / d.z}px)` : ""; });
 }
 function dragTick() { // near the top or bottom edge the list scrolls by itself
   if (!drag) return; const b = drag.c.getBoundingClientRect(), edge = 70;
@@ -6737,12 +6779,12 @@ async function speakerButton() {
   }
   let outs = [];
   try { outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audiooutput" && d.label && d.deviceId !== "default"); } catch (e) {}
-  speakerSheet(actx.setSinkId ? outs : []);
+  speakerSheet(actx.setSinkId ? outs : []); renderOut();
 }
 async function setOutput(id, label) {
   try { if (actx.setSinkId) await actx.setSinkId(id); else return false; } catch (e) { return false; }
   try { if (bgEl.setSinkId) await bgEl.setSinkId(id); } catch (e) {}
-  S.lastSink = { id, label }; saveS();
+  S.lastSink = id ? { id, label } : null; saveS(); renderOut();
   toast(`Now playing through ${label || "the speaker you picked"}.`); testChime(); return true;
 }
 function testChime() { // a bright little arpeggio so you can hear which speaker is playing
@@ -6753,7 +6795,7 @@ function testChime() { // a bright little arpeggio so you can hear which speaker
 }
 function speakerSheet(outs) {
   openSheet(`<h2>Bluetooth speaker</h2>
-    ${outs.length ? `<p>Pick where the music plays:</p><div class="menu">${outs.map(o => `<button type="button" data-sink="${esc(o.deviceId)}">${esc(o.label)}</button>`).join("")}</div>` : ""}
+    ${outs.length ? `<p>Pick where the music plays:</p><div class="menu">${DESK ? `<button type="button" data-sink="">${S.lastSink ? "" : "✓ "}Same as the Mac (follows the Mac's sound output)</button>` : ""}${outs.map(o => `<button type="button" data-sink="${esc(o.deviceId)}">${S.lastSink && S.lastSink.id === o.deviceId ? "✓ " : ""}${esc(o.label)}</button>`).join("")}</div>` : DESK && actx.setSinkId ? `<p>The music follows the Mac's sound output. To pick a speaker here by name, Chrome asks once for the microphone (that is how it lists speakers). Nothing is recorded.</p><button class="btn cool" type="button" id="bt-list">Show my speakers</button>` : ""}
     <div class="btsteps">
       <div><b>1. Turn on your speaker</b> and put it in pairing mode.</div>
       <div><b>2. On iPhone:</b> open Settings, tap Bluetooth, and tap your speaker. Then swipe down from the top-right corner, tap the AirPlay icon on the music controls, and choose the speaker.</div>
@@ -6763,14 +6805,20 @@ function speakerSheet(outs) {
     </div>
     <div class="foot"><button class="btn cool" type="button" id="bt-test">Play test sound</button><button class="btn" type="button" data-close>Done</button></div>`, s => {
     s.querySelector("#bt-test").onclick = testChime;
+    const bl = s.querySelector("#bt-list"); if (bl) bl.onclick = async () => { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch (e) { return toast("Chrome did not allow it. The music still follows the Mac's sound output.", 6000); } closeSheet(); speakerButton(); };
     s.querySelectorAll("[data-sink]").forEach(b => b.onclick = () => setOutput(b.dataset.sink, b.textContent));
   });
 }
 $("#btBtn").onclick = speakerButton;
+$("#btQuick").onclick = speakerButton;
+function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink && S.lastSink.label ? S.lastSink.label.replace(/ \(.*\)$/, "") : "Bluetooth"; }
+renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.42";
+const APP_VERSION = "10.43";
 const CHANGELOG = [
+  ["10.43", "December 19, 2026", ["COMPUTERS: the whole app always fits its window, big or small, so no side and no bottom is cut off",
+    "COMPUTERS: the Menu opens down in two columns, so all of it shows (its top half used to run off the screen)", "COMPUTERS: big 10 seconds back and 10 seconds forward buttons beside Play", "TIGHTER: classic breaks under a mix now start exactly on the beat (they ran 4 ms early), and the beat echo follows the song beat by beat", "COMPUTERS: every song's beats are timed for Chrome's own decoding (some MP3s sat 12 to 38 ms off there; the iPhone was right)", "COMPUTERS: a Bluetooth button on the front panel (it was only in the Menu), showing which speaker you picked", "TIGHTER: a word tease taken from before a song's first mapped beat now lands on the beat (it could sit 45 ms off)", "Two songs with the same file name in different folders each keep their own beat map", "Phones: the same layout as before, with the tighter timing"]],
   ["10.35", "October 24, 2026", ["BEAT ECHO: the old beat roll is now a smooth echo. The old song's last bar plays through in one piece, its echo builds into the cut-in and rings out past it (beat mixes)",
     "NO CUT CLICKS: a layer fades out over 60 ms before it stops, and gains ease in and out over 60 ms instead of jumping (a fast fade used to be heard as a cut)",
     "GATED SONGS: the gate drop-outs the Mac found in a gated song (Me & U for now) are lifted in the mix, so the song no longer cuts out on its gate",
@@ -7193,7 +7241,7 @@ function bestPop() {   // the search bar, tapped while a song plays: the best mi
   let p = $("#bestPop"); const q = $("#q"), show = document.activeElement === q && !q.value.trim() && A().track;
   if (!show) { if (p) p.hidden = true; return; }
   if (!p) { p = document.createElement("div"); p.id = "bestPop"; p.className = "bestpop"; document.body.appendChild(p); p.addEventListener("pointerdown", e => e.preventDefault()); }   // (a tap in it keeps the search bar from closing it first)
-  const r = q.getBoundingClientRect(); p.style.top = Math.round(r.bottom + 6) + "px";
+  const r = q.getBoundingClientRect(); p.style.top = Math.round((r.bottom + 6) / zoomNow()) + "px";
   p.innerHTML = bestMixesHtml(); p.hidden = false; wireBestMixes(p, () => { p.hidden = true; q.blur(); });
 }
 $("#q").addEventListener("focus", () => setTimeout(bestPop, 30));
@@ -7507,7 +7555,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) kick
   }, 1500);
 })();
 </script>
-
 <script>
 /* ---------- 10.39: LINKED MUSIC FOLDER (Chrome on a computer) ----------
    You pick your music folder once (the iCloud "Apex Studios DJ App" folder). Each folder inside it becomes a folder in the app,
@@ -7605,6 +7652,25 @@ addEventListener("keydown", e => {
   else if (e.key === "Backspace") remote.buf = remote.buf.slice(0, -1);
   else if (e.key.length === 1) remote.buf += e.key;
 }, true);
+/* ---------- 10.43: FIT THE WINDOW (computers only) ----------
+   The app is drawn for a window at least DESK_W x DESK_H and the whole page is scaled so that always fits: a smaller window
+   shows all of it smaller, a big one shows it larger. The size rules in the stylesheet are judged by the drawn size, not by
+   the window's, so a small window keeps the computer layout. */
+const DESK_W = 1240, DESK_H = 800, sizeRules = [];
+function fitWindow() {
+  const root = document.documentElement, W = innerWidth, H = innerHeight; if (!W || !H) return;
+  const k = Math.min(W / DESK_W, H / DESK_H), s = k <= 1 ? k : Math.min(1.5, 1 + (k - 1) * 0.6), w = W / s, h = H / s;
+  for (const [r, text] of sizeRules) {
+    const on = text.split(",").some(q => [...q.matchAll(/\((min|max)-(width|height):\s*([\d.]+)px\)/g)].every(([, m, d, v]) => m === "min" ? (d === "width" ? w : h) >= +v : (d === "width" ? w : h) <= +v));
+    const want = on ? "all" : "not all"; if (r.media.mediaText !== want) r.media.mediaText = want;
+  }
+  root.style.zoom = s; root.style.setProperty("--deskH", h + "px"); window.__fit = { s, w, h };
+}
+if (DESK) {
+  document.documentElement.classList.add("desk");
+  for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } for (const r of rs) if (r instanceof CSSMediaRule && /(width|height):/.test(r.conditionText) && !/(hover|prefers)/.test(r.conditionText)) sizeRules.push([r, r.conditionText]); }
+  fitWindow(); addEventListener("resize", fitWindow);
+}
 const normName = s => String(s || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 function findFolder(name) {
   const n = normName(name), pls = st.playlists.filter(p => p.ids.length);
@@ -7646,13 +7712,15 @@ function runRemote(cmd) {
     case "next": return skipNext();
     case "prev": return skipPrev();
     case "play": return togglePlay();
+    case "back10": return seekBy(-10);
+    case "fwd10": return seekBy(10);
+    case "bluetooth": return speakerButton();
     case "link": return LINK.root ? linkRescan() : linkMusic();
     case "allow": return linkAllow();
     default: toast(`XL key: unknown command “${cmd}”.`);
   }
 }
 </script>
-
 <script>
 /* ---------- 10.42: VOCAL HOOKS and BEAT LOOPS show as folders in the side list (tap one to see and hear them) ---------- */
 let sampleAudio = null;
