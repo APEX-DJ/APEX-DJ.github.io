@@ -1742,6 +1742,20 @@ const mixShape = () => { const XT = Math.max(8, mixLock()), XIN = XT >= 96 ? 32 
 /* Where the pro mix starts in the playing song: the last vocal-free stretch near the end when the Mac's analysis
    says where the vocals are, otherwise the last phrase that leaves room for the whole mix. If the song runs out
    first, its last beats loop seamlessly. */
+/* THE 8-COUNT (10.49, Tony: "you only start a mix on the same 8 beats and rhythm as the 8 beat count of the song being played
+   already... that's how you get the music to harmonize without competing"): which drum-map beat starts each 8-beat count of a song.
+   Its bars come from its drum map (bar0); of the two bar lines in every 8 beats, the one where the song's sound changes (a new part,
+   a crash, the words coming in) starts the count. Counted on the map's own beats, so it never drifts the way an even grid does. */
+function phrase8(t, buf) {
+  const b = prepBeats(t); if (!b || b.length < 48 || !buf || !t.prep) return null;
+  if (t._ph8 && t._ph8.key === b.length + ":" + b[0]) return t._ph8.p;
+  const sr = buf.sampleRate, c = buf.getChannelData(0), E = new Float32Array(b.length);
+  for (let k = 0; k < b.length; k++) { const nx = k + 1 < b.length ? b[k + 1] : b[k] + (b[k] - b[k - 1]), f1 = Math.min(c.length, Math.floor(nx * sr)); let s = 0, n = 0; for (let fi = Math.max(0, Math.floor(b[k] * sr)); fi < f1; fi += 32) { s += c[fi] * c[fi]; n++; } E[k] = Math.log(1e-9 + (n ? s / n : 0)); }
+  const win = (a, n) => { let s = 0, m = 0; for (let i = a; i < a + n; i++) if (i >= 0 && i < E.length) { s += E[i]; m++; } return m ? s / m : 0; };
+  const b0 = ((t.prep.bar0 | 0) % 4 + 4) % 4; let best = b0, bs = -1;
+  for (const p of [b0, b0 + 4]) { let s = 0; for (let i = p + 8; i + 8 <= E.length; i += 8) s += Math.abs(win(i, 8) - win(i - 8, 8)); if (s > bs) { bs = s; best = p; } }
+  t._ph8 = { key: b.length + ":" + b[0], p: best }; return best;
+}
 function planPro(d, nt, manual) {
   const t = d.track, endP = endPoint(d), cur = d.el.currentTime, dur = d.el.duration || t.duration || 0;
   const mode = mixMode(t, nt, d.el.playbackRate || 1);
@@ -1814,7 +1828,14 @@ function planPro(d, nt, manual) {
     const rideAt = (loopLen + mixShape().XIN) * pA;
     for (const j of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const c = M + j * 4 * pA; if (c < minStart || c + need > endP) continue; if (sentenceAt(t, c + rideAt, pA)) { if (j) { M = c; loop = null; } break; } }
   }
-  return { start: M, swap: M + need, end: M + need, pro: true, loop, loopLen, mode, kickCov, short };
+  // ON THE COUNT (10.49): the cut-in, where the new song comes in, lands on beat 1 of the old song's 8-count (THE 8-COUNT, above)
+  let count8 = null;
+  if (mode !== "cut" && !loop && short == null) try { const p8 = phrase8(t, d.el.buf), bA = prepBeats(t);
+    if (p8 != null && bA) { const cut = M + loopLen * pA; let i = 0, lo = 0, hi = bA.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (bA[m] < cut) lo = m; else hi = m; } i = Math.abs(bA[lo] - cut) <= Math.abs(bA[hi] - cut) ? lo : hi;
+      const off = ((i - p8) % 8 + 8) % 8, tries = manual ? [(8 - off) % 8] : off <= 4 ? [-off, 8 - off] : [8 - off, -off];
+      for (const dl of tries) { const c = M + dl * pA; if (c >= minStart && c + need <= endP + 0.01) { M = c; count8 = { moved: dl }; break; } }
+      if (!count8) count8 = { moved: 0, off }; } } catch (e) {}
+  return { start: M, swap: M + need, end: M + need, pro: true, loop, loopLen, mode, kickCov, short, count8 };
 }
 const FADE = 7; // seconds: with auto mix off, songs still cross-fade smoothly at the very end
 function fadePlan(d) { const e = endPoint(d); return { start: Math.max(0, e - FADE), swap: e - FADE / 2, end: e, fade: true }; }
@@ -2633,11 +2654,12 @@ async function startProMix() {
       if (best != null) { const iv = []; for (let k = best; k < best + 32; k++) iv.push(bA0[k + 1] - bA0[k]); iv.sort((x, y) => x - y); const Pm = iv[16];
         if (Math.abs(Pm / pA - 1) < 0.03 && bA0[best] + 8 * Pm < endPoint(from)) { mapGridA = { moved: Math.round((bA0[best] - M) * 1000), was: la ? "audio grid" : "song grid" }; pA = Pm; M = bA0[best]; if (la) { la.P = Pm; la.anchor = M; } } } } }
   let tM = from.el.timeOf(M); const now = actx.currentTime, planT0 = performance.now(), room = 0.15 + 1.3 * planEst;   // (room: the time this phone needs to plan it)
-  while (tM != null && tM < now + room && M + 8 * pA < endPoint(from)) { M += 4 * pA; tM = from.el.timeOf(M); }
+  while (tM != null && tM < now + room && M + 12 * pA < endPoint(from)) { M += 8 * pA; tM = from.el.timeOf(M); }   // (10.49: a whole 8-count later, so the mix stays on the count)
   // THE NEW SENTENCE (10.36): the mix starts on a line start of the old song (its ride starts XIN beats after the cut-in). The start is
   // moved by up to eight beats either way (this song's lines start two beats after the bar line), never into the past (the plan is made before the instrumentals are in, so it can't see the master mix)
   window.__snapDbg = { master, cur: master ? sentenceAt(ft, M + (slice + XIN) * pA, pA) : null, now: +now.toFixed(2), room: +room.toFixed(2), tM: tM == null ? null : +tM.toFixed(2), cands: [] };
-  if (master && !window.__snapDbg.cur) for (const o of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8]) { const c = M + o * pA, tc = from.el.timeOf(c); if (tc == null || tc < now + room) { window.__snapDbg.cands.push([o, "early", tc == null ? null : +tc.toFixed(2)]); continue; } const ok = sentenceAt(ft, c + (slice + XIN) * pA, pA); window.__snapDbg.cands.push([o, +tc.toFixed(2), ok]); if (ok) { M = c; tM = tc; break; } }
+  if (master && !window.__snapDbg.cur) for (const o of [8, -8, 16, -16]) {   // (10.49: only whole 8-counts, so a line start never pulls the mix off the count)
+ const c = M + o * pA, tc = from.el.timeOf(c); if (tc == null || tc < now + room) { window.__snapDbg.cands.push([o, "early", tc == null ? null : +tc.toFixed(2)]); continue; } const ok = sentenceAt(ft, c + (slice + XIN) * pA, pA); window.__snapDbg.cands.push([o, +tc.toFixed(2), ok]); if (ok) { M = c; tM = tc; break; } }
   if (tM == null || tM < now + 0.15) { mix = null; return startMix(false, "the mix point had already passed"); }
   // the loop leg uses the punchiest, most word-free slice of the phrase leading up to the mix point
   { const sl = slice * pA, score = c => { const sf = singFrac(ft, c, c + sl); return regionDb(from.el.buf, c, c + sl) - (sf != null ? 30 * sf : 14 * vocalness(from.el.buf, c, c + sl)); };
@@ -3153,17 +3175,18 @@ async function startProMix() {
       const linP = tau => { let p0 = bStart, t0 = 0, r = rBx; for (const [tk, rk] of bend) { if (tk >= tau) break; p0 += (tk - t0) * r; t0 = tk; r = rk; } return p0 + (tau - t0) * r; };
       const tauOf = u => { let lo = -5, hi = (TOT + 40) * P; for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if (linP(m) < u) lo = m; else hi = m; } return (lo + hi) / 2; };
       const idxNear = (arr, x) => { let lo = 0, hi = arr.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (arr[m] < x) lo = m; else hi = m; } return Math.abs(arr[lo] - x) <= Math.abs(arr[hi] - x) ? lo : hi; };
-      const barA = i => ((i - (ft.prep.bar0 | 0)) % 4 + 4) % 4, barB = j => ((j - (nt.prep.bar0 | 0)) % 4 + 4) % 4;
+      const p8A = phrase8(ft, from.el.buf), p8B = phrase8(nt, to.el.buf), Q = p8A != null && p8B != null ? 8 : 4;   // (10.49: the new song's 8-count on the old song's 8-count, beat 1 on beat 1)
+      const barA = i => ((i - (Q === 8 ? p8A : ft.prep.bar0 | 0)) % Q + Q) % Q, barB = j => ((j - (Q === 8 ? p8B : nt.prep.bar0 | 0)) % Q + Q) % Q;
       const bRealM = bStart + bPre * pB, jB0 = bB.findIndex(x => x >= bRealM - 0.02), ds = [];
       if (jB0 >= 0) for (let j = jB0; j < jB0 + 16 && j < bB.length; j++) { const tB = tauOf(bB[j]), xa = aCut + tB * rAN, i0 = idxNear(bA, xa); let best = null;
-        for (let i = i0 - 2; i <= i0 + 2; i++) if (i >= 0 && i < bA.length && barA(i) === barB(j)) { const d = tB - (bA[i] - aCut) / rAN; if (best == null || Math.abs(d) < Math.abs(best)) best = d; }
+        for (let i = i0 - Q / 2; i <= i0 + Q / 2; i++) if (i >= 0 && i < bA.length && barA(i) === barB(j)) { const d = tB - (bA[i] - aCut) / rAN; if (best == null || Math.abs(d) < Math.abs(best)) best = d; }
         if (best != null) ds.push(best); }
       if (ds.length >= 8) { const d = ds.slice().sort((x, y) => x - y)[ds.length >> 1], spread = Math.max(...ds) - Math.min(...ds);
         mapInfo.align = { ms: Math.round(d * 1000), spread: Math.round(spread * 1000), n: ds.length };
-        if (Math.abs(d) >= 0.002 && Math.abs(d) <= 2.2 * P && spread < 0.25 * P) { bStart = Math.max(bMin, bStart + d * rBx); mapInfo.align.moved = true; }
+        if (Math.abs(d) >= 0.002 && Math.abs(d) <= (Q / 2 + 0.2) * P && spread < 0.25 * P) { bStart = Math.max(bMin, bStart + d * rBx); mapInfo.align.moved = true; }
         // (both drum maps agree on where the beats are: that IS the lock, whatever the full-mix groove check said; the steering below
         // then lays every beat of the new song on the old song's, so no fallback layout is needed)
-        if (Math.abs(d) <= 2.2 * P && spread < 0.25 * P) { mapInfo.locked = true; kickInfo = Object.assign(kickInfo || {}, { ok: true, kind: kickInfo && kickInfo.ok ? kickInfo.kind : "drum maps", byMaps: true }); lockShort = false; noLock = false; } } } }
+        mapInfo.align.count = Q; if (Math.abs(d) <= (Q / 2 + 0.2) * P && spread < 0.25 * P) { mapInfo.locked = true; kickInfo = Object.assign(kickInfo || {}, { ok: true, kind: kickInfo && kickInfo.ok ? kickInfo.kind : "drum maps", byMaps: true }); lockShort = false; noLock = false; } } } }
   // CONFIRMED SPOT ON, OR THE BEATS NEVER MEET: the two beats only play together when the kicks locked to a few ms. If they
   // can't (no clear kicks in the mix, a live drummer drifting), it's the smooth filter blend instead: never a train wreck
   let blendWhy = mode === "cut" ? "the tempos are too far apart to beat-match" : null;
@@ -6915,7 +6938,7 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.48";
+const APP_VERSION = "10.49";
 const CHANGELOG = [
   ["10.45", "December 19, 2026", ["UPDATES: the app updates itself when it opens, even when it is asking \"Keep the music going?\""]],
   ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
