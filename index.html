@@ -2565,7 +2565,7 @@ function mapSteer(from, to, ft, nt, t0, t1, P, rEnd, posA) {   // (posA: where t
   to.el.pause(); to.el.playbackRate = rs[0]; to.el.playAt(ts, q0);
   for (let i = 1; i < rs.length; i++) to.el.setRateAt(rs[i], pairs[i][1]);
   to.el.setRateAt(rEnd, pairs[pairs.length - 1][1]);
-  return { n: pairs.length, before, glitches };
+  return { n: pairs.length, before, glitches, end: pairs[pairs.length - 1][1] };   // (end: the last old beat it holds the new song on)
 }
 /* ...and its looped intro groove the same way: the loop's own beats (from its drum map, so the seam lands exactly on a beat; an
    average-tempo loop length slipped a little every time round), each steered onto the old song's beat. Returns the new source. */
@@ -2802,7 +2802,7 @@ async function startProMix() {
   bStart -= bPre * pB; const bMin = -bPre * pB, bLoopLen = bLoopB * pB * loopScale, bStart0 = bStart;   // (the loop moves with every nudge of the lock)
   const wrapB = u => { if (!(bPre && u < bStart + bPre * pB)) return u; const L8 = bLoopB * pB; return bLoopFrom + ((((u - bStart0) % L8) + L8) % L8) * loopScale; };
   // line up the new song's kicks and hats with the old song's, to the millisecond
-  let mapInfo = {}, lockShort = false, noLock = false, bridge16 = null, lag = 0, lagQ = 0, rBx = rB, drift = 0, points = 0, kickShift = 0, kickInfo = null, bridgeInfo = null, hatClash = false, breakLayer = null, bridgeOverride = null, fadeB = null; const nudges = [], bend = [];
+  let mapInfo = {}, lockZ = null, lockShort = false, noLock = false, bridge16 = null, lag = 0, lagQ = 0, rBx = rB, drift = 0, points = 0, kickShift = 0, kickInfo = null, bridgeInfo = null, hatClash = false, breakLayer = null, bridgeOverride = null, fadeB = null; const nudges = [], bend = [];
   const rAN = rateA(N), wrapA = x => endLoop && x >= endLoop[1] ? endLoop[0] + ((x - endLoop[0]) % (endLoop[1] - endLoop[0])) : x;
   const oldPosPlan = t => t >= tCut ? wrapA(aCut + (t - tCut) * rAN) : from.el._posAt(t);   // (where the old song will be: the lead-in's loop lets go just before the cut-in)
   /* THE MIDI-CLOCK MIX (no real instrumentals): both songs' beat maps; the old song is the clock and the new song is steered
@@ -3246,6 +3246,7 @@ async function startProMix() {
   for (const [t0, d] of nudges) { const len = 8 * P; to.el.setRateAt(rBx * (1 + d / len), tCut + t0); to.el.setRateAt(rBx, tCut + t0 + len); }
   for (const [t0, r] of bend) if (tCut + t0 > tB0 + 0.001) to.el.setRateAt(r, tCut + t0);   // the elastic lock (in time order)
   if (mode !== "cut" && !window.__noMapSteer) { const tZ = tCut + (master && XIN >= 24 ? XIN + 16 : TOT) * P;   // (as long as the old beat is heard under the new one)
+    lockZ = tZ;
     try { Object.assign(mapInfo, mapSteer(from, to, ft, nt, tB0, tZ, P, rBx, oldPosPlan) || { skip: "no drum maps" }); } catch (e) { mapInfo.error = e.message; } }
   }
   // an intro without a kick gets the song's own beat underneath: kick, bass and hats from its punchiest 2 bars, looped
@@ -3421,6 +3422,14 @@ async function startProMix() {
       const holdTo = Math.max(vp.bHold ? vp.bHold[1] : 0, vp.aOut + vp.gap); let rel = null;
       for (let h = holdTo; h < totalB * H - 1; h++) if (vp.bKnown && lineStart(vp.sb, h)) { rel = h; break; }
       vp.bHold = [0, rel != null ? rel : holdTo]; vp.ride = { from: 4, to: Math.round(vp.aOut / H) };
+      // RIDE LOCKED (10.48, Tony: "the rhythm should match the songs rhythm"): the old voice is only heard on the new beat while the
+      // two songs stay locked. The lock above ends when the old beat leaves, but a ride runs on to the old song's line end, and a
+      // song with a live drummer (Jungle Boogie) or a pair a few BPM apart then slid up to a quarter beat off under the old words.
+      // So the new song stays steered onto the old song's beats to the ride's end; if that can't be done, the ride ends with the lock.
+      if (lockZ != null && karAt > lockZ - P && !window.__noMapSteer) {
+        let ok = false, held = mapInfo.end || lockZ; if (mapInfo.n) try { const ms = mapSteer(from, to, ft, nt, tB0, karAt + 2 * P, P, rBx, oldPosPlan); if (ms && ms.n) held = ms.end; ok = !!(ms && ms.n && ms.end >= karAt - 2 * P); mapInfo.ride = ms && ms.n ? { n: ms.n, to: +(karAt - tCut).toFixed(1), held: +(ms.end - tCut).toFixed(1) } : ms; } catch (e) { mapInfo.ride = { error: e.message }; }   // (ok only when the steering holds to the ride's end: across a looped live-drummer ending the beats stop pairing part way)
+        if (!ok) { const tX = Math.max(tR + 4 * P, Math.min(lockZ, held)); if (tX < karAt) { from.vride.gain.cancelScheduledValues(tX - 0.5 * P); auto(from.vride.gain, [[tX - 0.5 * P, 1.15 * normGain(ft), "set"], [tX, 0.0001, "lin"]]); mapInfo.rideCut = +(tX - tCut).toFixed(1); } }
+      }
     }
     // THE GROOVE AND THE MASHUP (with the real instrumentals): the new song's words wait for the mashup, so the extended
     // section is both instrumentals locked together under live percussion; then the new song's voice alone rides the old
@@ -6906,7 +6915,7 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.47";
+const APP_VERSION = "10.48";
 const CHANGELOG = [
   ["10.45", "December 19, 2026", ["UPDATES: the app updates itself when it opens, even when it is asking \"Keep the music going?\""]],
   ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
