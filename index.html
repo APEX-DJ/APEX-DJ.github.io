@@ -2492,6 +2492,19 @@ function beatTimesOn(pos, beats, a, b) {   // [mix time, beat (song s)] for ever
    in the overlap: each of its own drum hits lands on the new song's drum hit, from both drum maps as the decks will play. It
    closes any gap on the beat before the first slice, while it is silent. Returns the slices' grid (old beat b -> mix time), or
    null when it can't (then the samples are left out: a slice off the beat would flam). */
+/* STEADY STEERING (10.47, Tony: "it's not necessarily off beat, it's the rhythm that's off"): a song steered onto another one's
+   beats followed every beat of the two drum maps, and a map's beats sit a few ms either side of the drums (its "q": 2-6 ms), so the
+   steered song changed speed on every beat, up to 2% (measured on 13 test mixes: 5 to 50 speed steps of 0.5% or more per song).
+   That bends its hats and its swing inside every beat and wavers its pitch: on the beat, but the rhythm is off. Both beat lists are
+   now evened out first (each beat on the straight line through the 8 beats either side, as counted), so the speed only follows the
+   songs' real tempo drift and holds steady from beat to beat, and the two beats still meet within the maps' own few ms. */
+function steadyBeats(xs, cnt, w = 8) {
+  const n = xs.length, out = new Array(n);
+  for (let i = 0; i < n; i++) { const lo = Math.max(0, i - w), hi = Math.min(n - 1, i + w); let sc = 0, sx = 0, scc = 0, scx = 0, m = 0;
+    for (let k = lo; k <= hi; k++) { const c = cnt[k], x = xs[k]; sc += c; sx += x; scc += c * c; scx += c * x; m++; }
+    const den = m * scc - sc * sc, b = den ? (m * scx - sc * sx) / den : 0, a = (sx - b * sc) / m; out[i] = a + b * cnt[i]; }
+  return out;
+}
 function steerOldOnNew(from, to, ft, nt, Gs0, b0, b1, P, posA, rN, lp, again) {
   const no = (why) => { window[again ? "__steerOld2" : "__steerOld"] = { skip: why }; return null; };
   try {
@@ -2507,17 +2520,18 @@ function steerOldOnNew(from, to, ft, nt, Gs0, b0, b1, P, posA, rN, lp, again) {
     if (jn < 1 || Math.abs(NB[jn] - OB[io][0]) > 0.3 * P || io + n + 1 >= OB.length || jn + n + 1 >= NB.length) return no(`no pairing: gap ${Math.round((NB[jn] - OB[io][0]) * 1000)} ms, old ${OB.length - io} new ${NB.length - jn} of ${n} beats`);
     // song seconds the old song plays from one of its beats to the next (across its end loop's seam, if it loops there)
     const span = (p0, p1) => p1 > p0 ? p1 - p0 : lp && p0 < lp.end && p1 >= lp.start ? (lp.end - p0) + (p1 - lp.start) : NaN;
-    const steps = [], rs = [];
-    { const t0 = NB[jn - 1], r = span(posA(t0), OB[io][1]) / (NB[jn] - t0); if (!(r > 0.8 * rN && r < 1.2 * rN)) return no("catch-up too big"); steps.push([t0, r]); }   // (the catch-up, while it is silent)
-    for (let k = 0; k < n; k++) { const s = span(OB[io + k][1], OB[io + k + 1][1]), d = NB[jn + k + 1] - NB[jn + k]; if (!(s > 0) || !(d > 0.5 * P)) return no("the old song jumps or the new beat stalls");
-      const r = s / d; if (!(r > 0.92 * rN && r < 1.08 * rN)) return no("speed out of range"); steps.push([NB[jn + k], r]); rs.push(r); }
+    const steps = [], rs = [], U = [0], Y = [], K = [];   // (U: the old song's beats unwrapped across its loop seam; Y: the new song's beats)
+    for (let k = 0; k <= n; k++) { if (k) { const s = span(OB[io + k - 1][1], OB[io + k][1]), d = NB[jn + k] - NB[jn + k - 1]; if (!(s > 0) || !(d > 0.5 * P)) return no("the old song jumps or the new beat stalls"); U.push(U[k - 1] + s); } Y.push(NB[jn + k]); K.push(k); }
+    const Us = steadyBeats(U, K), Ys = steadyBeats(Y, K);   // (STEADY STEERING, above)
+    { const t0 = NB[jn - 1], r = (span(posA(t0), OB[io][1]) + (Us[0] - U[0])) / (Ys[0] - t0); if (!(r > 0.8 * rN && r < 1.2 * rN)) return no("catch-up too big"); steps.push([t0, r]); }   // (the catch-up, while it is silent)
+    for (let k = 0; k < n; k++) { const r = (Us[k + 1] - Us[k]) / (Ys[k + 1] - Ys[k]); if (!(r > 0.92 * rN && r < 1.08 * rN)) return no("speed out of range"); steps.push([Ys[k], r]); rs.push(r); }
     window[again ? "__steerOld2" : "__steerOld"] = { at: +NB[jn].toFixed(3), beats: n, gap: Math.round((NB[jn] - OB[io][0]) * 1000), rMin: +Math.min(...rs).toFixed(4), rMax: +Math.max(...rs).toFixed(4) };
     // THE PLAN ONLY CHECKS AND LAYS THE SLICES ON THE NEW SONG'S BEATS; THE STEERING ITSELF IS SET 1.5 s BEFORE THE FIRST SLICE,
     // from where the old song's player really is then (while a mix is planned its player is still on the lead-in's loop, and a
     // speed change set then is placed inside that loop; the plan also only knows where the old song should be after it lets go)
     if (again) { for (const [t, r] of steps) from.el.setRateAt(r, t); return true; }
     const mx = mix; setTimeout(() => { if (mix && mix === mx && mix.from === from && from.el instanceof BufferPlayer) steerOldOnNew(from, to, ft, nt, Gs0, b0, b1, P, t => from.el._posAt(t), rN, from.el.loop, true); }, Math.max(0, (tA - 1.5 - actx.currentTime) * 1000));
-    const k0 = b0 - 2; return x => { const i = jn + Math.floor(x + 1e-9) - k0, f = x - Math.floor(x + 1e-9); return i >= 0 && i + 1 < NB.length ? NB[i] + f * (NB[i + 1] - NB[i]) : Gs0(x); };
+    const k0 = b0 - 2; return x => { const i = Math.floor(x + 1e-9) - k0, f = x - Math.floor(x + 1e-9); return i >= 0 && i + 1 < Ys.length ? Ys[i] + f * (Ys[i + 1] - Ys[i]) : Gs0(x); };   // (the slices on the old song's beats as it will now play)
   } catch (e) { return no("error: " + String(e).slice(0, 120)); }
 }
 function mapSteer(from, to, ft, nt, t0, t1, P, rEnd, posA) {   // (posA: where the old song will be at a moment, as planned: its player is still on the lead-in's loop while a mix is planned)
@@ -2544,6 +2558,8 @@ function mapSteer(from, to, ft, nt, t0, t1, P, rEnd, posA) {   // (posA: where t
   const localMed = i => { const w = raw.slice(Math.max(0, i - 8), i + 9).sort((a, b) => a - b); return w[w.length >> 1]; };
   const keep = [pairs[0]]; let glitches = 0; for (let i = 1; i < pairs.length; i++) { const a = keep[keep.length - 1], q = pairs[i], r = (q[0] - a[0]) / (q[1] - a[1]); if (Math.abs(r / localMed(i - 1) - 1) <= 0.025) keep.push(q); else glitches++; }
   if (keep.length < 8) return { skip: "a map jumps here", before }; pairs.length = 0; pairs.push(...keep);
+  { const mP = med(pairs.map(q => q[1])), cnt = pairs.map(q => Math.round((q[1] - pairs[0][1]) / mP)), S0 = steadyBeats(pairs.map(q => q[0]), cnt), Y0 = steadyBeats(pairs.map(q => q[1]), cnt);
+    for (let i = 0; i < pairs.length; i++) pairs[i] = [S0[i], Y0[i], pairs[i][2]]; }   // (STEADY STEERING: both songs' beats evened out first)
   const rs = []; for (let i = 0; i + 1 < pairs.length; i++) rs.push((pairs[i + 1][0] - pairs[i][0]) / (pairs[i + 1][1] - pairs[i][1]));
   const q0 = pairs[0][0] - (pairs[0][1] - ts) * rs[0]; if (q0 < 0) return { skip: "no room before its first beat", before };
   to.el.pause(); to.el.playbackRate = rs[0]; to.el.playAt(ts, q0);
@@ -6890,7 +6906,7 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.46";
+const APP_VERSION = "10.47";
 const CHANGELOG = [
   ["10.45", "December 19, 2026", ["UPDATES: the app updates itself when it opens, even when it is asking \"Keep the music going?\""]],
   ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
