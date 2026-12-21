@@ -2485,6 +2485,41 @@ function beatTimesOn(pos, beats, a, b) {   // [mix time, beat (song s)] for ever
     pPrev = p; }
   return out;
 }
+/* 10.46 (Dec 20, Tony: "the mixes don't come in on the rhythm ... the songs clash or overbeat"): THE OLD SONG'S SAMPLES RIDE THE
+   NEW SONG'S DRUMS. Measured on the live output: once the old beat had left, the old song played on at its own even speed while
+   the new song followed its own drummer, so the slices of the old song gated over the new beat (beats b0-b1) drifted 30-70 ms off
+   it (one mix: 5 ms early at first, 47 ms early a minute later). Now the old song is steered beat by beat, the way the new song is
+   in the overlap: each of its own drum hits lands on the new song's drum hit, from both drum maps as the decks will play. It
+   closes any gap on the beat before the first slice, while it is silent. Returns the slices' grid (old beat b -> mix time), or
+   null when it can't (then the samples are left out: a slice off the beat would flam). */
+function steerOldOnNew(from, to, ft, nt, Gs0, b0, b1, P, posA, rN, lp, again) {
+  const no = (why) => { window[again ? "__steerOld2" : "__steerOld"] = { skip: why }; return null; };
+  try {
+    const bA = prepBeats(ft), bB = prepBeats(nt);
+    if (!bA || !bB || !(from.el instanceof BufferPlayer) || !(to.el instanceof BufferPlayer) || !to.el.seg || !to.el.seg.length) return no("no maps or players");
+    const ts = to.el.seg[0].t, tA = Gs0(b0 - 2), tZ = Gs0(b1) + 3 * P; if (tA < actx.currentTime + 0.3) return no("too soon");
+    const NB = beatTimesOn(t => t < ts ? null : to.el._posAt(t), bB, tA - 4 * P, tZ + 8 * P).map(x => x[0]);   // the new song's drum hits as it will play
+    const OB = beatTimesOn(posA, bA, tA - 4 * P, tZ + 8 * P);   // [mix time, song s]: the old song's own beats as it would play on its own
+    if (NB.length < 8 || OB.length < 8) return no("beats not found");
+    let io = 0; for (let i = 1; i < OB.length; i++) if (Math.abs(OB[i][0] - tA) < Math.abs(OB[io][0] - tA)) io = i;
+    let jn = 0; for (let j = 1; j < NB.length; j++) if (Math.abs(NB[j] - OB[io][0]) < Math.abs(NB[jn] - OB[io][0])) jn = j;
+    const n = b1 - b0 + 6;
+    if (jn < 1 || Math.abs(NB[jn] - OB[io][0]) > 0.3 * P || io + n + 1 >= OB.length || jn + n + 1 >= NB.length) return no(`no pairing: gap ${Math.round((NB[jn] - OB[io][0]) * 1000)} ms, old ${OB.length - io} new ${NB.length - jn} of ${n} beats`);
+    // song seconds the old song plays from one of its beats to the next (across its end loop's seam, if it loops there)
+    const span = (p0, p1) => p1 > p0 ? p1 - p0 : lp && p0 < lp.end && p1 >= lp.start ? (lp.end - p0) + (p1 - lp.start) : NaN;
+    const steps = [], rs = [];
+    { const t0 = NB[jn - 1], r = span(posA(t0), OB[io][1]) / (NB[jn] - t0); if (!(r > 0.8 * rN && r < 1.2 * rN)) return no("catch-up too big"); steps.push([t0, r]); }   // (the catch-up, while it is silent)
+    for (let k = 0; k < n; k++) { const s = span(OB[io + k][1], OB[io + k + 1][1]), d = NB[jn + k + 1] - NB[jn + k]; if (!(s > 0) || !(d > 0.5 * P)) return no("the old song jumps or the new beat stalls");
+      const r = s / d; if (!(r > 0.92 * rN && r < 1.08 * rN)) return no("speed out of range"); steps.push([NB[jn + k], r]); rs.push(r); }
+    window[again ? "__steerOld2" : "__steerOld"] = { at: +NB[jn].toFixed(3), beats: n, gap: Math.round((NB[jn] - OB[io][0]) * 1000), rMin: +Math.min(...rs).toFixed(4), rMax: +Math.max(...rs).toFixed(4) };
+    // THE PLAN ONLY CHECKS AND LAYS THE SLICES ON THE NEW SONG'S BEATS; THE STEERING ITSELF IS SET 1.5 s BEFORE THE FIRST SLICE,
+    // from where the old song's player really is then (while a mix is planned its player is still on the lead-in's loop, and a
+    // speed change set then is placed inside that loop; the plan also only knows where the old song should be after it lets go)
+    if (again) { for (const [t, r] of steps) from.el.setRateAt(r, t); return true; }
+    const mx = mix; setTimeout(() => { if (mix && mix === mx && mix.from === from && from.el instanceof BufferPlayer) steerOldOnNew(from, to, ft, nt, Gs0, b0, b1, P, t => from.el._posAt(t), rN, from.el.loop, true); }, Math.max(0, (tA - 1.5 - actx.currentTime) * 1000));
+    const k0 = b0 - 2; return x => { const i = jn + Math.floor(x + 1e-9) - k0, f = x - Math.floor(x + 1e-9); return i >= 0 && i + 1 < NB.length ? NB[i] + f * (NB[i + 1] - NB[i]) : Gs0(x); };
+  } catch (e) { return no("error: " + String(e).slice(0, 120)); }
+}
 function mapSteer(from, to, ft, nt, t0, t1, P, rEnd, posA) {   // (posA: where the old song will be at a moment, as planned: its player is still on the lead-in's loop while a mix is planned)
   const bA = prepBeats(ft), bB = prepBeats(nt); if (!bA || !bB || !(to.el instanceof BufferPlayer) || !to.el.seg || !to.el.seg.length) return null;
   const ts = to.el.seg[0].t; if (ts < actx.currentTime + 0.08) return { skip: "already playing" };
@@ -3411,12 +3446,18 @@ async function startProMix() {
       auto(to.acapOut.gain, [[tMv - 0.02, 0, "set"], [tMv + 0.25 * P, 1.1, "lin"], [tMe - 0.03, 1.1, "set"], [tMe + 0.02, 0, "lin"]]); }
     // 24/96/24: THE OLD SONG COMES BACK AS SAMPLES: once its voice is out, short slices of its own sound are gated over the new beat
     // every 4 beats (its instrumental only, so its voice never comes back), and the last XOUT beats echo out on them
-    window.__sampWin = null;
-    if (extrasOn("samples") && S24 && !noLock && !lockShort) {   // (only when the old song's later bars hold on the beat too: a slice off the beat would flam)
+    window.__sampWin = null; window.__steerOld = null;
+    // (10.46: and only when the old song can be steered onto the new song's own drum hits for every slice: see steerOldOnNew)
+    let GsSteer = null;
+    if (extrasOn("samples") && S24 && !noLock && !lockShort) {
+      const Gs0 = (() => { try { const bA = prepBeats(ft); return bA ? beatGrid(beatTimesOn(oldPosPlan, bA, tCut - P, tCut + (TOT + 4) * P).map(x => x[0]), tCut, P) : null; } catch (e) { return null; } })() || (x => tCut + x * P);
+      GsSteer = steerOldOnNew(from, to, ft, nt, Gs0, swMid + 8, TOT - 4, P, oldPosPlan, rAN, endLoop ? { start: endLoop[0], end: endLoop[1] } : null);
+    }
+    if (GsSteer) {   // (only when the old song's later bars hold on the beat too: a slice off the beat would flam)
       const sEcho = echoLeft > 0; if (sEcho) echoLeft--; window.__s24echo = sEcho;
       const b0 = swMid + 8, b1 = TOT - 4, base = 0.72 * gA, pts = [[tCut - 0.01, 0.0001, "set"]], rel = sEcho ? 0.03 : 0.5 * P;   // (no echo: each sample lets go over a third of a beat, never a chop; 10.38: the base between slices was 0.5 gA, a 5 dB hole every 4 beats, now 0.72 gA, about 2 dB under each slice)
       // (each slice opens on the old song's own drum hit, from its drum map as it will play, not on an even grid)
-      const Gs = (() => { try { const bA = prepBeats(ft); return bA ? beatGrid(beatTimesOn(oldPosPlan, bA, tCut - P, tCut + (TOT + 4) * P).map(x => x[0]), tCut, P) : null; } catch (e) { return null; } })() || (x => tCut + x * P);
+      const Gs = GsSteer;   // (10.46: the slices open on the new song's drum hits, where the steered old song's own hits now land)
       // (10.36: the old song's own drums come back as accents on a base level that never drops out, so the mix holds its energy at the hype)
       pts.push([Gs(b0) - 0.01, 0.0001, "set"], [Gs(b0) + 0.25 * P, base, "lin"]);
       for (let b = b0; b + 4 <= b1; b += 8) { const t0 = Gs(b), t1 = Gs(b + 4); pts.push([t0 - 0.01, base, "set"], [t0 + 0.01, 0.9 * gA, "set"], [t1 - rel, 0.9 * gA, "set"], [t1, base, "lin"]); }
@@ -6849,7 +6890,7 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.45";
+const APP_VERSION = "10.46";
 const CHANGELOG = [
   ["10.45", "December 19, 2026", ["UPDATES: the app updates itself when it opens, even when it is asking \"Keep the music going?\""]],
   ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
