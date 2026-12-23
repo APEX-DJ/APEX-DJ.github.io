@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="description" content="DJ Stylez's pro auto-mixing DJ app.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Apex Studios">
+<meta property="og:title" content="Stylish Entertainment Studios">
 <meta property="og:description" content="DJ Stylez's pro auto-mixing DJ app">
 <meta property="og:url" content="https://apex-dj.github.io/">
 <meta property="og:image" content="https://apex-dj.github.io/og-image.png">
@@ -16,10 +16,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Apex Studios DJ App</title>
+<title>Stylish Entertainment Studios DJ APP</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-64.png">
-<meta name="apple-mobile-web-app-title" content="Apex Studios">
+<meta name="apple-mobile-web-app-title" content="Stylish Entertainment">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -363,6 +363,7 @@ button{cursor:pointer}
 }
 .mixsep{margin:14px 0 6px;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:700;color:var(--gold);background:var(--gold-wash);text-align:center}
 .row.dim{opacity:.4}
+.pctbox{display:inline-block;background:#ff2d95;color:#fff;font-weight:800;padding:0 6px;border-radius:6px;box-shadow:0 0 8px rgba(255,45,149,.55);line-height:1.5}
 .mixtag{font:700 10px var(--mono);padding:1px 6px;border-radius:999px;margin-right:4px;white-space:nowrap}
 .list .row.mixgreen{box-shadow:inset 4px 0 0 #22c55e} .list .row.mixorange{box-shadow:inset 4px 0 0 var(--orange)}
 .list .row.mixgreen:not(.xpl) .r-t b{color:#22c55e!important} .list .row.mixorange:not(.xpl) .r-t b{color:var(--orange)!important}
@@ -691,8 +692,8 @@ html.desk .ddlist[hidden]{display:none}
 
 <div class="app" id="app">
   <header class="top">
-    <div class="brand"><video class="logo" id="logo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Apex Studios DJ App logo"></video></div>
-    <div class="titlebox"><span class="word" id="word" aria-label="Apex Studios DJ App"></span><button class="ver" id="verBtn" type="button" title="See what changed in each version"></button></div>
+    <div class="brand"><video class="logo" id="logo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stylish Entertainment Studios DJ APP logo"></video></div>
+    <div class="titlebox"><span class="word" id="word" aria-label="Stylish Entertainment Studios DJ APP"></span><button class="ver" id="verBtn" type="button" title="See what changed in each version"></button></div>
     <div class="tright">
     <span class="search qwrap"><input class="qin" id="q" type="search" placeholder="Search songs or artists" aria-label="Search songs or artists" autocomplete="off" enterkeyhint="search"><button type="button" class="qclear" id="qClear" aria-label="Clear the search" title="Clear">×</button></span>
     <button class="btn addfolder" id="folderBtn" type="button" aria-label="Folders" title="Folders: create, title and fill your folders"><svg class="ficon" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="fg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3347"/><stop offset="1" stop-color="#3fd0ff"/></linearGradient><filter id="fg2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="32" height="32" rx="7" fill="#0b0d18"/><g filter="url(#fg2)" fill="none" stroke="url(#fg1)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9a2 2 0 0 1 2-2h6l2.4 2.4H26a2 2 0 0 1 2 2V24a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 22.5v-8.5l6-1.4v7.6"/><circle cx="12.6" cy="22.6" r="1.6"/><circle cx="18.6" cy="20.3" r="1.6"/></g></svg><span>Folders</span></button>
@@ -714,7 +715,7 @@ html.desk .ddlist[hidden]{display:none}
     <main class="content" id="content"></main>
   </div>
   <section class="miniview" id="miniview" hidden aria-label="Now playing">
-    <video src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Apex Studios DJ App logo"></video>
+    <video src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stylish Entertainment Studios DJ APP logo"></video>
     <div class="mt1" id="miniTitle">Nothing playing</div>
     <div class="mt2" id="miniSub">Pick a song or press play.</div>
     <div class="mbar"><i id="miniBar"></i></div>
@@ -795,7 +796,7 @@ html.desk .ddlist[hidden]{display:none}
         </div>
       </div>
     </div>
-    <div class="foot-brand"><span class="tt">Apex Studios DJ App</span><small id="footVer"></small></div>
+    <div class="foot-brand"><span class="tt">Stylish Entertainment Studios DJ APP</span><small id="footVer"></small></div>
   </section>
 </div>
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -2208,6 +2209,42 @@ function lastSungSec(t, endP) { // where the song's last sung line ends (seconds
 /* the mix's sentence (10.36): a line start of the song at second s, singing from s and not in the two beats before it */
 function sentenceAt(t, s, pA) { const sg = x => singsAt(t, x); return sg(s + pA / 2) === true && sg(s - pA) !== true && sg(s - 2 * pA) !== true; }   // (a line start: singing half a beat on, and quiet for the beat and the one before it: the first word can land a fraction early or late)
 function lineStart(f, h, H = 2) { if (!f(h) || !f(h + 1)) return false; for (let k = 1; k <= 2 * H; k++) if (f(h - k)) return false; return true; }
+/* THE TRADE (12-23): the two songs' sentences, in half-beats from the cut-in, take turns from h0 (the old beat has left, the old voice rides
+   the new beat) to hEnd (the old voice must be gone by then). A sentence: a run of singing whose breaths are under 2 beats. The old song
+   keeps the sentence it is in at h0; then whichever sentence starts next (1 beat after the last one ended) gets the voice; a sentence
+   that would start inside another is skipped whole. Old sentences must end by hEnd. After the old song's last turn, the new voice is free
+   from its next line start. swaps: how many times the voice changed songs. */
+function planTrade(vp, h0, hEnd, hMax) {
+  // (sampled every quarter beat: a line ends where the singer is quiet for 3/4 of a beat or more, as most lines' breaths in the vocal maps are
+  // 0.75 to 2 beats; a 2-beat rule merged whole verses into one 96-beat "sentence")
+  const H = vp.H, gapH = H / 2, Q = 0.5, runs = (f, a, b) => { const out = []; let s0 = null, lastOn = null;
+    for (let h = a; h < b; h += Q) { const on = f(h) === true; if (on) { if (s0 == null) s0 = h; lastOn = h; } else if (s0 != null && h - lastOn >= 1.5 * H / 2) { out.push([s0, lastOn + Q]); s0 = null; } }
+    if (s0 != null) out.push([s0, lastOn + Q]); return out.filter(([x, y]) => y - x >= 2 * H); };   // (a fragment under 2 beats is no line to trade)
+  if (!(hEnd > h0 + 8 * H)) return null;
+  const A = runs(vp.sa, h0 - 16 * H, hEnd + 16 * H), B = runs(vp.sb, h0 - 16 * H, hMax);
+  const ev = [...A.map(r => [...r, "A"]), ...B.map(r => [...r, "B"])].sort((x, y) => x[0] - y[0]);
+  const gA = [], gB = []; let lastEnd = h0, who = null;
+  const cur = A.find(([a, b]) => a < h0 && b > h0); if (cur) { if (cur[1] > hEnd) return null; gA.push([h0, cur[1]]); lastEnd = cur[1]; who = "A"; }
+  // TURNS: after a sentence, the other song answers if its next line starts within 8 beats; otherwise the same song sings on.
+  // (earliest-start alone let the old song keep every turn: its next line always started first)
+  const nextOf = (w, from) => ev.find(([a, b, x]) => x === w && a >= from && (w === "B" || b <= hEnd));
+  for (let guard = 0; guard < 200; guard++) {
+    const from = Math.max(h0, lastEnd + gapH), other = who === "A" ? "B" : who === "B" ? "A" : null;
+    let pick = null; const o = other && nextOf(other, from), same = who && nextOf(who, from);
+    if (!who) { const a = nextOf("A", from), b = nextOf("B", from); pick = a && (!b || a[0] <= b[0]) ? a : b; }
+    else if (o && o[0] <= lastEnd + 8 * H) pick = o; else pick = same && (!o || same[0] < o[0]) ? same : o;
+    if (!pick || pick[0] >= hEnd) break;
+    if (pick[2] === "A") gA.push([pick[0], pick[1]]); else gB.push([pick[0], pick[1]]);
+    lastEnd = pick[1]; who = pick[2];
+  }
+  if (!gA.length) return { A: [], B: [], swaps: 0, why: "no old sentence fits", runsA: A.map(r => r.map(x => x / H)), runsB: B.map(r => r.map(x => x / H)) };
+  const lastA = gA[gA.length - 1][1]; let free = null;
+  for (const [a] of B) if (a >= lastA + gapH && !gB.some(([x, y]) => a >= x && a < y)) { free = a; break; }
+  const seq = [...gA.map(r => [r[0], "A"]), ...gB.map(r => [r[0], "B"])].sort((x, y) => x[0] - y[0]); let swaps = 0;
+  for (let i = 1; i < seq.length; i++) if (seq[i][1] !== seq[i - 1][1]) swaps++;
+  if (free != null) { const lastB = gB.length ? gB[gB.length - 1][0] : -1; if (seq.length && seq[seq.length - 1][1] === "A") swaps++; }
+  return { A: gA, B: gB.filter(([a]) => a < lastA), free: free != null ? free : hMax, swaps, runsA: A.map(r => r.map(x => x / H)), runsB: B.map(r => r.map(x => x / H)) };
+}
 function planVocals(o) {
   const H = 2, n0 = Math.round(o.startBeat * H), n1 = o.total * H, gap = 2 * H;
   const sa = h => singsAt(o.ft, o.aPos(h / H) + 0.08), sb = h => singsAt(o.nt, o.bPos(h / H) + 0.08);
@@ -3408,7 +3445,7 @@ async function startProMix() {
   // a hook only sings in a gap where neither song does (see planVocals)
   const swM2 = swMid;
   const totalB = master ? TOT : L1 + xExt + xMash + xLinger, swapB = master ? swM2 : L1 + xExt + xMash, mashB = master ? swM2 + 16 : L1 + xExt;
-  let vp = null, hookPlan = null, bHoldT = null, bVoiceT = null, vEcho = false, oldLoopInfo = null, vp_stop = null;
+  let tradeT = null, rideTR = null, vp = null, hookPlan = null, bHoldT = null, bVoiceT = null, vEcho = false, oldLoopInfo = null, vp_stop = null;
   let samplesMove = null;   // (the old song's samples' line for the mix's move list, set where the samples are laid)
   if (mode !== "cut" && master) {
     vp = planVocals({ ft, nt, aPos: b => b < 0 ? M + ((b + loopLen) % slice) * pA : wrapA(aCut + b * pA), bPos: b => bStart + b * pB, startBeat: -loopLen, total: totalB, swapBeat: swapB, aOutBy: master ? totalB - VOCAL_IN_BEFORE_END - 8 : mashB, holdOk: !!stB, rideBy: master ? totalB - VOCAL_IN_BEFORE_END - 8 : null });   // (Oct 26: in a master mix the old song's voice rides to a sentence end about 8 beats before the vocal point at its end)
@@ -3447,7 +3484,7 @@ async function startProMix() {
       if (!S24 && S.extras !== "every") { to.low.gain.cancelScheduledValues(tR); to.low.gain.setValueAtTime(-6, tR); to.low.gain.linearRampToValueAtTime(0, tR + 0.25 * P); }   // the new beat carries it (every mix: its bass waits for the swap, as in the timeline above)
       const holdTo = Math.max(vp.bHold ? vp.bHold[1] : 0, vp.aOut + vp.gap); let rel = null;
       for (let h = holdTo; h < totalB * H - 1; h++) if (vp.bKnown && lineStart(vp.sb, h)) { rel = h; break; }
-      vp.bHold = [0, rel != null ? rel : holdTo]; vp.ride = { from: 4, to: Math.round(vp.aOut / H) };
+      vp.bHold = [0, rel != null ? rel : holdTo]; vp.ride = { from: 4, to: Math.round(vp.aOut / H) }; rideTR = tR;
       // RIDE LOCKED (10.48, Tony: "the rhythm should match the songs rhythm"): the old voice is only heard on the new beat while the
       // two songs stay locked. The lock above ends when the old beat leaves, but a ride runs on to the old song's line end, and a
       // song with a live drummer (Jungle Boogie) or a pair a few BPM apart then slid up to a quarter beat off under the old words.
@@ -3474,6 +3511,26 @@ async function startProMix() {
     // vocal comes in 8 beats after that echo-out. If the old song has no sentence left near the end, it comes in 32 beats before the end.
     // Until then its own beat and instruments carry the mix
     if (master && stB && vp.bHold) { const near = vp.aOut != null && vp.aOut / vp.H >= totalB - 56; const t = near ? vp.aOut + 8 * vp.H : (totalB - VOCAL_IN_BEFORE_END) * vp.H; vp.bHold = [vp.bHold[0], t]; vp.hB = t; }
+    // THE TRADE (Tony, 12-23: "both songs can be playing, but the sentence of one song can allow the other song to play its vocal
+    // sentence and then swap again over the mixing beats... this should be our goal and hallmark"): while both beats play together (or
+    // the old voice rides the new beat), the two songs' sentences take turns. One whole sentence at a time gets the voice; the other
+    // song's sentence that would overlap it stays out (its real instrumental plays), never cut mid-line. Needs both instrumentals.
+    if (!window.__noTrade && stA && stB && vp.aKnown && vp.bKnown && !hookPlan && exitAt == null && !(mapInfo.rideCut)) {
+      const h0 = rideTR != null ? Math.round((rideTR - tCut) / P * H) : 0;
+      const hEnd = Math.min(master ? (totalB - VOCAL_IN_BEFORE_END - 8) * H : swapB * H, shortEndB != null ? shortEndB * H : Infinity, mapInfo.ride && mapInfo.ride.held != null ? Math.floor(mapInfo.ride.held / P * H) : Infinity, rideTR == null && mapInfo.end != null ? Math.floor((mapInfo.end - tCut) / P * H) : Infinity);
+      const tr = planTrade(vp, h0, hEnd, totalB * H);
+      if (tr && tr.swaps >= 2) {
+        const last = tr.A[tr.A.length - 1][1], tA = tOf(h0);
+        if (rideTR != null) {   // the old voice rides the new beat: its turns on the ride
+          const g = 1.15 * normGain(ft); from.vride.gain.cancelScheduledValues(tA - 0.02);
+          const pts = [[tA - 0.02, 0, "set"]]; for (const [a, b] of tr.A) { const ta = Math.max(tA, tOf(a)), tb = tOf(b); pts.push([ta - 0.02, 0, "set"], [ta + 0.03, g, "lin"], [tb - 0.02, g, "set"], [tb + 0.12, 0.0001, "lin"]); }
+          auto(from.vride.gain, pts); vp.ride.to = Math.round(last / H);
+        }
+        vp.aOut = last; karAt = tOf(last);
+        tradeT = { t0: tA, free: tOf(tr.free), A: rideTR != null ? null : tr.A.map(([a, b]) => [tOf(a) - 0.03, tOf(b) + 0.05]), B: tr.B.map(([a, b]) => [tOf(a) - 0.03, tOf(b) + 0.05]) };
+        vp.bHold = [0, tr.free]; mapInfo.trade = { swaps: tr.swaps, ride: rideTR != null, A: tr.A.map(([a, b]) => [a / H, b / H]), B: tr.B.map(([a, b]) => [a / H, b / H]), free: tr.free / H };
+      } else mapInfo.trade = { none: tr ? `${tr.swaps} swaps${tr.why ? " (" + tr.why + ")" : ""}` : "no turns", h0: h0 / H, hEnd: hEnd / H, runsA: tr && tr.runsA, runsB: tr && tr.runsB, gA: tr && tr.A && tr.A.map(r => r.map(x => x / H)), gB: tr && tr.B && tr.B.map(r => r.map(x => x / H)) };
+    } else mapInfo.trade = { skip: [!stA && "no old instrumental", !stB && "no new instrumental", !vp.aKnown && "old vocals unknown", !vp.bKnown && "new vocals unknown", hookPlan && "hook", exitAt != null && "exit", mapInfo.rideCut && "ride cut"].filter(Boolean).join(", ") };
     if (vp.bHold) { bHoldT = [tCut - 0.05, tOf(vp.bHold[1])]; bVoiceT = bHoldT[1]; } else if (vp.hB != null) bVoiceT = tOf(vp.hB);
     // THE OLD SONG'S VOICE stays at full volume over the new beat until it has to stop (before the new song's lead vocal).
     // With its real instrumental here, its music carries on cleanly. Without it (the vocal remover would leave a ghost of
@@ -3707,11 +3764,12 @@ async function startProMix() {
     ride.push([tEnd + 2 * P, 1, "lin"]); auto(bus.gain, ride);
     riderMax = Math.max(...pts.map(x => x[2] ?? x[1])); }
   mix.mapInfo = Object.assign(mapInfo, { gridA: mapGridA });
+  window.__lastTrade = mapInfo.trade || null;   // (the tests read each mix's trade)
   mix.dbg = { bLayer, bridgeBed, bLoopFrom: bLoopFrom == null ? null : +bLoopFrom.toFixed(2), vIn: vIn == null ? null : +vIn.toFixed(2), bStart0: +bStart0.toFixed(2), SWb, mixEnd, aDone, clash: clash && clash.any ? clash : null, seam: bestSeamOut, cap: capDbg, sel: selDbg, bPreFinal: bPre };   // (for the tests)
   { const dt = (performance.now() - planT0) / 1000; planEst = clamp(0.7 * planEst + 0.3 * dt, 0.3, 8); lsSet("cb.planEst", +planEst.toFixed(2)); mixPlanMs = Math.round(dt * 1000);
     if (tM < actx.currentTime) logMix("late", `planning took ${dt.toFixed(1)} s: the mix began ${(actx.currentTime - tM).toFixed(1)} s late`); }
   Object.assign(mix, { pending: false, pro: true, mode, t0: tM, points, riderMax: +riderMax.toFixed(1), cutAt: tCut, mashAt: tMash, swapAt: tSwap, end: tEnd, dur: tEnd - tM, rate: rBx, N0, N: Nb, NB, drift,
-    synced: false, nextP: null, curP: pA, style: "beatmix", flavor: "none", score: mixScore(ft, nt, rA0).pct, karAt, bRelease: vp && vp.warp && bVoiceT != null && bVoiceT < tEnd ? bVoiceT - 0.03 : null, voiceOff: exitAt != null ? exitAt : fadeOutAt != null ? fadeOutAt : karAt, bHold: bHoldT, bassReady: bassReadyK, bassK, extAt: tExt, ride: vp && vp.ride, beatSec: P, M, bStart, rA: rateA(N), loopLen, slice,
+    synced: false, nextP: null, curP: pA, style: "beatmix", flavor: "none", score: mixScore(ft, nt, rA0).pct, karAt, trade: tradeT, bRelease: vp && vp.warp && bVoiceT != null && bVoiceT < tEnd ? bVoiceT - 0.03 : null, voiceOff: exitAt != null ? exitAt : fadeOutAt != null ? fadeOutAt : karAt, bHold: bHoldT, bassReady: bassReadyK, bassK, extAt: tExt, ride: vp && vp.ride, beatSec: P, M, bStart, rA: rateA(N), loopLen, slice,
     pA, pB, lockA: !!la, lockB: !!lb, lag: Math.round(lag * 1000), lagQ, kickShift, kick: kickInfo, layer, nudges: nudges.map(x => Math.round(x[1] * 1000)), layerBeats: layer ? layer.beats : 0, gA: +gA.toFixed(2), gB: +gB.toFixed(2), vocIn, master, bPre, bLoopB, bLoopFrom, loopScale, bBeat, introAt, tB0, exitAt, oldLoopInfo, newVoiceAt: bVoiceT, warpPos: warp && warp.info.ok && mode !== "cut" ? { a: warp.posA, b: warp.posB, until: tCut + mixEnd * P } : null, oldLoopW: vp && vp.oldLoop || null });
   lastMixInfo = { at: Date.now(), from: ft.title, to: nt.title, mode, N0, N: Nb, lag: Math.round(lag * 1000), lagQ, drift, points, riderMax: +riderMax.toFixed(1), layer: !!layer, nudges: nudges.length, lockA: !!la, lockB: !!lb, gA: +gA.toFixed(2), gB: +gB.toFixed(2) };
   // THE MIX'S REAL BEATS (every extra is laid on them): the old song's drum hits as they will play (its lead-in loop, then the
@@ -3816,14 +3874,17 @@ async function startProMix() {
       if (answer) used.push([answer.j0, answer.j0 + answer.lenB]);
       if (moves.some(m => m.startsWith("snare roll"))) used.push([SWk - 8, SWk]);
       const free = (a, b) => b <= lim && used.every(([u0, u1]) => b <= u0 || a >= u1), vB = bVoiceT != null ? (bVoiceT - tCut) / P : 1e9;
-      const hk = extrasOn("hooks") && S.useHooks !== false && !hookPlan ? hookFor(nt, ft, Nb) : null;
-      if (hk) { const need = Math.ceil((hookEnd(hk) - (hk.h.hook.lead || 0)) / (60 / hk.h.hook.bpm)) + 2;
+      // (10.52, Tony 12-23: "the extra effects seem to be messing things up": Summer Girls into Freak-A-Zoid stacked a scratch, a snare roll and
+      // two percussion layers over the trading voices, while the mix Tony called smooth had two moves. So at most 2 added layers a mix.)
+      const layers = () => moves.filter(m => !/^(DJ drop|hi-hat swap|old song sang|clean blend)/.test(m)).length, room = () => layers() < 2;
+      const hk = extrasOn("hooks") && S.useHooks !== false && !hookPlan && !tradeT ? hookFor(nt, ft, Nb) : null;
+      if (hk && room()) { const need = Math.ceil((hookEnd(hk) - (hk.h.hook.lead || 0)) / (60 / hk.h.hook.bpm)) + 2;
         for (let j = 8; j + need <= Math.min(lim, vB - 1); j += 4) if (free(j - 1, j + need) && aQuiet(aCut + (j - 1) * pA, aCut + (j + need) * pA)) {
           const hp2 = hookFx(hk, tCut + j * P, Nb, Rmix, gridAt(tCut + j * P)); if (hp2) { used.push([j - 1, j + need]); moves.push(`vocal hook “${String(hk.h.hook.text || hk.h.hook.from || "").slice(0, 40)}” at beat ${j}`); } break; } }
-      if (riff != null && extrasOn("stabs")) { let done = false;
+      if (riff != null && extrasOn("stabs") && room()) { let done = false;
         for (const L of [16, 8]) { if (done) break; for (let j = 4; j + L <= (S.extras === "every" ? lim : Math.min(SWk, lim)); j += 4) if (free(j, j + L) && aQuiet(aCut + j * pA, aCut + (j + L) * pA)) {
           const r = keysStabRun(to.el.buf, riff, pB, rBx, gridAt(tCut), pbB, lvl(riff, riff + 8 * pB, 380), j, L / 4); if (r) { used.push([j, j + L]); moves.push(`keyboard stab run from the new song (${L / 4} bars, beats ${j}-${j + L})`); } done = true; break; } } }
-      if (extrasOn("perc") && SWk + 8 <= mixEnd) { const pk = percLayer(tCut + SWk * P, 16, P, 0.22, gridAt(tCut + SWk * P)); moves.push(`${pk} percussion riding the new beat after the swap (16 beats)`); }
+      if (extrasOn("perc") && room() && SWk + 8 <= mixEnd) { const pk = percLayer(tCut + SWk * P, 16, P, 0.22, gridAt(tCut + SWk * P)); moves.push(`${pk} percussion riding the new beat after the swap (16 beats)`); }
     }
   }
   // the extended section: live percussion over both locked beats, a snare roll into the mashup
@@ -5485,7 +5546,7 @@ function keyChip(t, ref) {
 }
 function mixTagFor(prev, t, i, mine) { // how this song comes in after the one above it
   if (!mine && S.unmatched === "skip" && i >= mixOrderCache.chained) return `<span class="mixtag x">skipped</span>`;
-  const sc = mixScore(prev, t); if (sc.ok) return `<span class="mixtag m">mix ${sc.pct}%</span>`;
+  const sc = mixScore(prev, t); if (sc.ok) return `<span class="mixtag m">mix ${pctBox(sc.pct)}</span>`;
   return mixMode(prev, t) === "ride" ? `<span class="mixtag r">tempo ride</span>` : `<span class="mixtag c">filter blend</span>`;
 }
 /* GREEN / ORANGE in the song list: a song is GREEN when it can beat-mix with another song in the library (either way round, at the
@@ -5576,12 +5637,12 @@ function renderList() {
   let body;
   if (!st.tracks.size) {
     body = `<div class="empty"><h2>Add to My DJ Hit List</h2>
-      <p>Add MP3, M4A, MP4, WAV, AIFF or FLAC files. Apex Studios DJ App reads the artist and title, finds each song's tempo and key, and saves everything in this browser.</p>
+      <p>Add MP3, M4A, MP4, WAV, AIFF or FLAC files. Stylish Entertainment Studios DJ APP reads the artist and title, finds each song's tempo and key, and saves everything in this browser.</p>
       <div class="acts"><button class="btn primary" type="button" data-act="add">Add music</button><button class="btn" type="button" data-act="demo">Try three demo beats</button></div>
       <div class="tips">
         <div><b>On iPhone:</b> save songs to the Files app or iCloud Drive first, then tap Add music and pick them from Files.</div>
         <div><b>On your Mac:</b> drag songs or whole folders onto this window, or press Folders to bring in a folder and give it a title.</div>
-        <div><b>Sound to a Bluetooth speaker:</b> connect the speaker in your phone or Mac settings. Apex Studios DJ App plays through whatever output is selected.</div>
+        <div><b>Sound to a Bluetooth speaker:</b> connect the speaker in your phone or Mac settings. Stylish Entertainment Studios DJ APP plays through whatever output is selected.</div>
         <div><b>Apple Music:</b> streaming songs are copy-protected, so no outside app can mix them. Songs you bought from the iTunes Store (unprotected .m4a) work fine.</div>
       </div></div>`;
   } else if (!list.length) {
@@ -5649,8 +5710,8 @@ function renderPlayerText() {
   if (S.automix && S.style === "beatmix") {
     const r = A().el.playbackRate || 1, eff = Math.round(cur.bpm * r), sc = mixScore(cur, nt, r);
     if (st.fadeNextId === nt.id) tempo = "fades in at the end of this song (your choice)";
-    else if (proReady(A(), nt)) { const md = mixMode(cur, nt, r); tempo = md === "beat" ? `beat mix locked at ${eff} BPM (${sc.pct}%)` : md === "ride" ? `tempo ride ${eff} → ${Math.round(nt.bpm)} BPM` : `filter blend into ${Math.round(nt.bpm)} BPM`; }
-    else tempo = sc.ok ? `beat mix ${sc.pct}%` : `smooth fade (${sc.why || "no match"})`;
+    else if (proReady(A(), nt)) { const md = mixMode(cur, nt, r); tempo = md === "beat" ? `beat mix locked at ${eff} BPM ${pctBox(sc.pct)}` : md === "ride" ? `tempo ride ${eff} → ${Math.round(nt.bpm)} BPM` : `filter blend into ${Math.round(nt.bpm)} BPM`; }
+    else tempo = sc.ok ? `beat mix ${pctBox(sc.pct)}` : `smooth fade (${sc.why || "no match"})`;
   }
   const cueMore = st.cue.filter(x => x !== nt.id).length;
   // THE SAME SONG AGAIN (another version of the one playing, or of one already played): said right here, with a one-tap way out
@@ -5777,9 +5838,27 @@ function voxWanted(d, pos) {
   const base = voxBase(d, pos);
   if (!mix || mix.pending || !mix.pro || !actx) return base;
   const now = actx.currentTime + 0.02;
+  if (d === mix.from && mix.trade && mix.trade.A && now >= mix.trade.t0) { const m = mix.trade.A.some(([a, b]) => now >= a && now < b) ? "dry" : "kar"; return VOX_RANK[m] > VOX_RANK[base] ? m : base; }   // THE TRADE: the old song's voice only in its turns
+  if (d === mix.to && mix.trade && now >= mix.trade.t0) { const m = now >= mix.trade.free || mix.trade.B.some(([a, b]) => now >= a && now < b) ? "dry" : "kar"; return VOX_RANK[m] > VOX_RANK[base] ? m : base; }   // THE TRADE: the new song's voice only in its turns
   let m = d === mix.from && mix.karAt != null && now >= mix.karAt ? "kar" : d === mix.to && mix.bHold && now >= mix.bHold[0] && now < mix.bHold[1] ? "kar" : "dry";
   // NEVER TWO VOICES: the new song's own words wait until the old song's voice has been taken out (or has left)
   if (d === mix.to && m === "dry" && mix.voiceOff != null && now < (mix.bRelease != null ? mix.bRelease : mix.voiceOff)) m = "kar";
+  // NEVER TWO VOICES, LIVE (10.52, Tony 12-23: "the words are still overlapping on both songs... intermittingly"). The 50-mix test found it in
+  // the mixes the vocal plan doesn't cover (a song without its instrumental): both voices stayed open for the last 30 s, 1 to 6 s of words
+  // over words. So in every pro mix, as it plays: while the old song's voice can be heard, the new song's words wait; they come in on a line
+  // start once the old voice is quiet (or the old song has faded), and from then on the old song's voice stays out. It only ever adds "kar".
+  if (!mix.trade && mix.from && mix.to && mix.from.track && mix.to.track && !mix.from.track.isInst && !mix.to.track.isInst && mix.from.el && mix.to.el) {
+    const f = mix.from, o = mix.to, fv = String(f.vox || "dry");
+    const oldUp = !f.el.paused && ((f.gain.gain.value > 0.1 && !fv.startsWith("kar") && !fv.startsWith("mute")) || (f.vride && f.vride.gain.value > 0.05));
+    if (mix.newFree == null) {
+      if (!oldUp) mix.newFree = now;
+      else { const fp = f.el.currentTime, pA = 60 / (f.track.bpm || 120), pB = 60 / (o.track.bpm || 120), op = d === o ? pos : o.el.currentTime;
+        const oldQuiet = singsAt(f.track, fp) !== true && singsAt(f.track, fp - pA / 2) !== true, lineIn = singsAt(o.track, op) === true && singsAt(o.track, op - pB) !== true;
+        if (oldQuiet && lineIn) mix.newFree = now; }
+    }
+    if (d === o && mix.newFree == null && singsAt(o.track, pos) !== false) m = "kar";
+    if (d === f && mix.newFree != null) m = "kar";
+  }
   return VOX_RANK[m] > VOX_RANK[base] ? m : base;
 }
 function voxBase(d, pos) {
@@ -5923,7 +6002,7 @@ function planSheet() {
     const prev = T[i - 1], sc = prev ? mixScore(prev, t) : null, md = !prev ? null : !S.automix || t.bad || prev.bad ? "fade" : mixMode(prev, t);
     if (sc && !sc.ok && !inTail && S.nextMode === "best") { inTail = true; rows += `<div class="sep">The rest, highest BPM first: filter blends keep it pumping</div>`; }
     if (md) n[md]++;
-    const lab = { beat: `<span class="tx bm" title="Match ${sc && sc.pct}%">beat mix ${prev ? Math.round(prev.bpm || 0) : ""}</span>`, ride: `<span class="tx bm">ride ${Math.round(prev && prev.bpm || 0)}→${Math.round(t.bpm || 0)}</span>`,
+    const lab = { beat: `<span class="tx bm" title="Match ${sc && sc.pct}%">beat mix ${prev ? Math.round(prev.bpm || 0) : ""}${sc && sc.pct != null ? " " + pctBox(sc.pct) : ""}</span>`, ride: `<span class="tx bm">ride ${Math.round(prev && prev.bpm || 0)}→${Math.round(t.bpm || 0)}</span>`,
       cut: `<span class="tx fd">filter blend</span>`, fade: `<span class="tx fd">fade</span>` };
     const how = !md ? `<span class="tx bm">${A().track && A().track.id === t.id ? "now" : "first"}</span>` : lab[md];
     const isNow = A().track && A().track.id === t.id, isNext = A().track && st.nextI != null && st.queue[st.nextI] === t.id;
@@ -6364,7 +6443,7 @@ function mediaMeta() {
   if (!("mediaSession" in navigator)) return;
   const t = A().track; if (!t) return;
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: nm(t.title), artist: nm(t.artist) || "", album: "Apex Studios DJ App", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }, { src: "icon-180.png", sizes: "180x180", type: "image/png" }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: nm(t.title), artist: nm(t.artist) || "", album: "Stylish Entertainment Studios DJ APP", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }, { src: "icon-180.png", sizes: "180x180", type: "image/png" }] });
     navigator.mediaSession.playbackState = st.playing ? "playing" : "paused";
   } catch (e) {}
 }
@@ -6392,7 +6471,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- dialogs ---------- */
 function openSheet(html, mount, onClose) {
   if (!$("#scrim").hidden) { const f = sheetOnClose; sheetOnClose = null; if (f) try { f(); } catch (e) {} }
-  sheetOnClose = onClose || null; const s = $("#sheet"); s.classList.remove("scrolled"); s.innerHTML = '<div class="sheetbar"><button class="sheetx" type="button" data-close aria-label="Close">✕</button></div><video class="sheetlogo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline aria-label="Apex Studios DJ App logo"></video>' + html; $("#scrim").hidden = false;
+  sheetOnClose = onClose || null; const s = $("#sheet"); s.classList.remove("scrolled"); s.innerHTML = '<div class="sheetbar"><button class="sheetx" type="button" data-close aria-label="Close">✕</button></div><video class="sheetlogo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline aria-label="Stylish Entertainment Studios DJ APP logo"></video>' + html; $("#scrim").hidden = false;
   if (mount) mount(s);
   const f = s.querySelector("input,select,button"); if (f) f.focus();
   kickLogos();
@@ -6421,6 +6500,7 @@ function rowMenu(id) {
   if (mine) items.push(["Move to the top", () => moveSong(id, 0)], ["Move to the bottom", () => moveSong(id, Infinity)]);
   items.push(["Edit tempo, key and cue points", () => editTrack(id)]);
   if (pl) items.push([`Remove from “${pl.name}”`, () => removeFromPl(id)]);
+  if (st.playing) items.push(["Skip several songs…", () => skipSeveral()]);
   items.push(["Select several songs to delete…", () => { startSelect(); st.sel.add(id); renderList(); }]);
   items.push(["Delete from library", () => askDelete(id), "danger"]);
   menuSheet(t.title, items);
@@ -6430,7 +6510,7 @@ function songTap(id) { // a song tapped while the music plays: blend it in next 
   if (cur && cur.id === id) return nowSheet();
   if (!cur || !st.playing) return playFromView(id);
   const t = st.tracks.get(id); if (!t) return;
-  menuSheet(nm(t.title), [["Mix in next", () => playNext(id), "go"], st.cue.includes(id) ? ["Take out of the cue", () => uncue(id)] : ["Add to cue (play later, in order)", () => cueUp(id)], ["Play now", () => playFromView(id)], ["More…", () => rowMenu(id)]]);
+  menuSheet(nm(t.title), [["Mix in next", () => playNext(id), "go"], st.cue.includes(id) ? ["Take out of the cue", () => uncue(id)] : ["Add to cue (play later, in order)", () => cueUp(id)], ["Play now", () => playFromView(id)], ["Skip several songs…", () => skipSeveral()], ["More…", () => rowMenu(id)]]);
 }
 function playFromView(id) { const ids = viewTracks().map(t => t.id); if (S.nextMode === "best" && S.plSort !== "mine") return hardPlay(queueBest(ids, id)); setQueue(ids); hardPlay(Math.max(0, st.queue.indexOf(instSwap([id])[0]))); }
 function playNext(id) { // "Mix in next": first in the cue, so auto mix blends into it after the song playing; nothing skips
@@ -6458,21 +6538,52 @@ function nextOptions(from, n) {
 }
 function nextPicker() {
   const cur = A().track; if (!cur) return toast("Pick a song or press play first.");
-  const live = mix ? mix.to && mix.to.track : null, from = live || cur, nt = !live && st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null, opts = nextOptions(from, 7);   // (10.38: seven choices, close in tempo, key and rhythm, not three)
-  const info = t => { const sc = mixScore(from, t); return [t.bpm ? Math.round(t.bpm) + " BPM" : "", t.key || "", sc.ok ? `beat mix ${sc.pct}%` : "smooth fade"].filter(Boolean).join(" · "); };
-  openSheet(`<h2>${live ? "After this mix" : "Mix in next"}</h2><p>${live ? `“${esc(nm(live.title))}” is mixing in now. Pick what comes after it:` : nt ? `Lined up: <b>${esc(nm(nt.title))}</b>. Skip it, or pick one of the 7 that mix best out of “${esc(nm(from.title))}”:` : `The 7 that mix best out of “${esc(nm(from.title))}”:`}</p>
-    <div class="menu">${opts.map((t, i) => `<button type="button" data-np="${i}" class="${i === 0 ? "go" : ""}"><b>${esc(nm(t.title))}</b>${t.artist ? " · " + esc(nm(t.artist)) : ""}<br><small>${esc(info(t))}</small></button>`).join("") || `<div style="padding:8px 12px;color:var(--muted)">No other songs left to pick from in this list.</div>`}
+  // (10.52, Tony 12-23: "make sure the pick a different song next gives the top 96% or greater songs to choose from... give me an option
+  // to get 2 more full selections of songs"): only songs that beat-mix at 96% or better, 7 a page, up to 3 pages
+  const live = mix ? mix.to && mix.to.track : null, from = live || cur, nt = !live && st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null, PER = 7, PAGES = 3;
+  const top = nextOptions(from, 400).filter(t => { const sc = mixScore(from, t); return sc.ok && sc.pct >= 96; }).slice(0, PER * PAGES);
+  const page = Math.min(nextPicker.page || 0, Math.max(0, Math.ceil(top.length / PER) - 1)), opts = top.slice(page * PER, page * PER + PER), pages = Math.ceil(top.length / PER); nextPicker.page = 0;
+  const info = t => { const sc = mixScore(from, t); return [t.bpm ? Math.round(t.bpm) + " BPM" : "", t.key ? esc(t.key) : "", sc.ok ? `beat mix ${pctBox(sc.pct)}` : "smooth fade"].filter(Boolean).join(" · "); };
+  const head = !top.length ? `No songs mix at 96% or better out of “${esc(nm(from.title))}”. Search for one below.` : `Songs that mix at 96% or better out of “${esc(nm(from.title))}”${pages > 1 ? ` (list ${page + 1} of ${pages})` : ""}:`;
+  openSheet(`<h2>${live ? "After this mix" : "Mix in next"}</h2><p>${live ? `“${esc(nm(live.title))}” is mixing in now. ` : nt ? `Lined up: <b>${esc(nm(nt.title))}</b>. ` : ""}${head}</p>
+    <div class="menu">${opts.map((t, i) => `<button type="button" data-np="${page * PER + i}" class="${i === 0 && page === 0 ? "go" : ""}"><b>${esc(nm(t.title))}</b>${t.artist ? " · " + esc(nm(t.artist)) : ""}<br><small>${info(t)}</small></button>`).join("")}
+    ${page + 1 < pages ? `<button type="button" data-np="more">More songs: list ${page + 2} of ${pages}</button>` : ""}${page > 0 ? `<button type="button" data-np="back">Back to list ${page}</button>` : ""}
+    ${!live && st.nextI != null ? `<button type="button" data-np="several">Skip several songs…</button>` : ""}
     <button type="button" data-np="find">🔍 Search my whole library for a song</button>
     ${!live ? `<button type="button" data-np="lib">Mix my whole library after this song (best mixes first)</button>` : ""}
     ${nt ? `<button type="button" data-np="skip">Skip “${esc(nm(nt.title))}”</button><button type="button" class="danger" data-np="del">Delete “${esc(nm(nt.title))}” from the library</button>` : ""}</div><div class="foot"><button class="btn" type="button" data-close>Cancel</button></div>`, sh => {
     sh.querySelectorAll("[data-np]").forEach(b => b.addEventListener("click", () => { closeSheet(); const v = b.dataset.np;
       if (v === "skip") return skipUpNext();
+      if (v === "more" || v === "back") { nextPicker.page = page + (v === "more" ? 1 : -1); return nextPicker(); }
+      if (v === "several") return skipSeveral();
       if (v === "del") return askDelete(nt.id);
       if (v === "find") return searchSheet({ title: live ? "Pick what comes after this mix" : "Pick the next song", pick: id => { closeSheet(); playNext(id); } });
       if (v === "lib") { const ids = libAll().filter(t => !t.bad).map(t => t.id), o = bestOrder(ids, cur.id).order; st.queue = o; st.qi = Math.max(0, o.indexOf(cur.id)); st.played = new Set([cur.id]); st.queueSource = null; st.forcedNext = false;
         computeNext(); renderPlayerText(); keepScroll(renderList); saveQueue(); return toast(`Your whole library (${ids.length.toLocaleString()} songs) is lined up after this song, best mixes first.`, 4000); }
-      playNext(opts[+v].id); }));
+      playNext(top[+v].id); }));
   });
+}
+/* SKIP SEVERAL (10.52, Tony 12-23: "i need to be able to skip more than 1 song in any of the song lists"): the next 40 songs in the
+   playing order, tick as many as you like, and they all move out of the way at once (to the end of the list, as one skip does) */
+function skipSeveral() {
+  if (mix) return toast("Wait for this mix to finish, then skip songs.");
+  computeNext(); const start = st.nextI != null ? st.nextI : st.qi + 1, ids = []; for (let k = 0; k < st.queue.length && ids.length < 40; k++) { const i = (start + k) % st.queue.length, id = st.queue[i]; if (i === st.qi || ids.includes(id)) continue; const t = st.tracks.get(id); if (t && !t.isInst && !st.played.has(id)) ids.push(id); }
+  if (!ids.length) return toast("No songs coming up to skip.");
+  openSheet(`<h2>Skip songs</h2><p>Tick every song to skip, then tap Skip.</p><div class="menu skiplist">${ids.map(id => { const t = st.tracks.get(id); return `<label style="display:flex;gap:10px;align-items:center;padding:8px 12px"><input type="checkbox" data-skp="${id}"><span><b>${esc(nm(t.title))}</b>${t.artist ? " · " + esc(nm(t.artist)) : ""}<br><small>${t.bpm ? Math.round(t.bpm) + " BPM" : ""}</small></span></label>`; }).join("")}</div>
+    <div class="foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="skDo">Skip</button></div>`, sh => {
+    const upd = () => { const n = sh.querySelectorAll("[data-skp]:checked").length; sh.querySelector("#skDo").textContent = n ? `Skip ${n} song${n === 1 ? "" : "s"}` : "Skip"; };
+    sh.querySelectorAll("[data-skp]").forEach(c => c.addEventListener("change", upd));
+    sh.querySelector("#skDo").addEventListener("click", () => { const pick = [...sh.querySelectorAll("[data-skp]:checked")].map(c => c.dataset.skp); closeSheet(); skipIds(pick); });
+  });
+}
+function skipIds(ids) {
+  if (mix || !ids.length) return; const curId = st.queue[st.qi];
+  st.cue = st.cue.filter(x => !ids.includes(x)); st.forcedNext = false;
+  if (S.nextMode === "order" || S.nextMode === "best") { st.queue = [...st.queue.filter(x => !ids.includes(x) || x === curId), ...ids.filter(x => x !== curId)]; st.qi = Math.max(0, st.queue.indexOf(curId)); }
+  else ids.forEach(id => st.played.add(id));
+  computeNext(); renderPlayerText(); keepScroll(renderList); saveQueue();
+  const nn = st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null;
+  toast(`Skipped ${ids.length} song${ids.length === 1 ? "" : "s"}.${nn ? ` Next up: “${nm(nn.title)}”.` : ""}`, 3500);
 }
 function skipUpNext() { // the song lined up moves to the end of the list (it isn't lost); auto mix lines up the one after
   if (mix || st.nextI == null) return;
@@ -6544,7 +6655,7 @@ function bestMixes(n = 5) {
 function bestMixesHtml() {
   const b = bestMixes(); if (!b) return "";
   const nt = nextTrack(), row = (x, fadeOnly) => { const t = x.t, kl = x.sc.key ? x.sc.key.label : "";
-    return `<div class="bm"><div class="bmt"><b>${esc(nm(t.title))}</b><small>${[t.artist ? esc(nm(t.artist)) : "", Math.round(t.bpm) + " BPM", t.key ? `${t.key}` : "", `<span class="bmp">${x.sc.pct}%</span>`, esc(kl)].filter(Boolean).join(" · ")}</small></div>
+    return `<div class="bm"><div class="bmt"><b>${esc(nm(t.title))}</b><small>${[t.artist ? esc(nm(t.artist)) : "", Math.round(t.bpm) + " BPM", t.key ? `${t.key}` : "", pctBox(x.sc.pct), esc(kl)].filter(Boolean).join(" · ")}</small></div>
       <div class="bmb">${fadeOnly ? "" : `<button type="button" class="btn primary" data-bm="next:${t.id}">Mix in next</button>`}<button type="button" class="btn" data-bm="fade:${t.id}">Fade in at the end</button></div></div>`; };
   return `<div class="bestmix"><h3>Best mixes with “${esc(nm(b.cur.title))}”</h3>${b.top.length ? b.top.map(x => row(x)).join("")
     : `<p class="bmnone">No great matches for this mix.</p>${nt ? `<button type="button" class="btn" data-bm="fade:${nt.id}">Fade into the next song (“${esc(nm(nt.title))}”) at the end of this one</button>` : ""}${b.near.length ? `<h3 class="bmnear">Closest (they'd fade, not beat-mix)</h3>${b.near.map(x => row(x, true)).join("")}` : ""}`}</div>`;
@@ -6641,7 +6752,7 @@ function nowSheet() { // the song playing: find it in the list, favorite it, fil
   const t = A().track; if (!t) return toast("Nothing is playing.");
   const src = st.playlists.find(p => p.id === st.queueSource), here = curPl();
   const pl = src && src.ids.includes(t.id) ? src : here && here.ids.includes(t.id) ? here : null;
-  const items = [["Show it in the list", () => findPlaying()], [isFav(t.id) ? "♥ Take out of Favorites" : "♥ Add to Favorites", () => toggleFav(t.id), "go"], ["Pick a different next song…", () => nextPicker()], ["Add to folder…", () => addToPlaylist(t.id)]];
+  const items = [["Show it in the list", () => findPlaying()], [isFav(t.id) ? "♥ Take out of Favorites" : "♥ Add to Favorites", () => toggleFav(t.id), "go"], ["Pick a different next song…", () => nextPicker()], ["Skip several songs…", () => skipSeveral()], ["Add to folder…", () => addToPlaylist(t.id)]];
   if (pl) items.push([`Remove from “${pl.name}”`, () => removeFromPl(t.id, pl)]);
   items.push(["Edit tempo, key and cue points", () => editTrack(t.id)]);
   { const at = A().el ? A().el.currentTime : 0; items.push(["Mark a cuss word I just heard…", () => markCussSheet(t, at)]); }
@@ -6941,8 +7052,13 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.51";
+const APP_VERSION = "10.52";
 const CHANGELOG = [
+  ["10.52", "December 23, 2026", ["THE VOCAL TRADE: in a beat mix where both songs have instrumentals, the two songs take turns singing, one whole line at a time, back and forth over both beats, never two voices at once",
+    "NEVER TWO VOICES in every pro mix: while the old song can be heard singing, the new words wait for a line start once it is quiet; then the old voice stays out",
+    "Fewer extras: at most 2 added effects a mix; vocal hooks never over a vocal trade",
+    "New name: Stylish Entertainment Studios DJ APP", "The mix % sits in a hot pink box everywhere",
+    "Pick a different next song: only songs that mix at 96% or better, 7 a list, with 2 more lists", "Skip several songs: tick as many as you like and skip them at once"]],
   ["10.45", "December 19, 2026", ["UPDATES: the app updates itself when it opens, even when it is asking \"Keep the music going?\""]],
   ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
   ["10.43", "December 19, 2026", ["COMPUTERS: the whole app always fits its window, big or small, so no side and no bottom is cut off",
@@ -7192,7 +7308,8 @@ $("#verBtn").onclick = () => openSheet(`<h2>What's new</h2><div class="log">${CH
    with its own little twist. Each word works through the whole set of routines (in its own shuffled order) before
    repeating, so the moves keep changing: piano keys, spins, flips, falling back, falling forward, a bowling strike,
    an explosion, rolling in, flying away, flying in and a wave. Fast songs dance at half time so it never looks frantic. */
-const TITLE = "Apex Studios DJ App";
+function pctBox(n) { return `<span class="pctbox">${n}%</span>`; }   // (10.52, Tony 12-23: the mix % in a hot pink box everywhere)
+const TITLE = "Stylish Entertainment Studios DJ APP";
 (function buildTitle() {
   $("#word").innerHTML = TITLE.split(" ").map((w, wi) => `<span class="w" data-w="${wi}" aria-hidden="true">${[...w].map(ch => `<span class="l">${ch}</span>`).join("")}</span>`).join('<span class="sp" aria-hidden="true"></span>').replace(/(<span class="w" data-w="1"[^]*?<\/span><\/span>)<span class="sp" aria-hidden="true"><\/span>/, '$1<span class="sp sp2" aria-hidden="true"></span><span class="br" aria-hidden="true"></span>');
 })();
@@ -7351,13 +7468,13 @@ async function checkUpdate() {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
 setTimeout(checkUpdate, 5000);
-$("#iconItem").onclick = () => openSheet(`<h2>App icon</h2><img class="iconbig" src="icon-1024.png" alt="Apex Studios app icon: the red APEX drone with its camera head, headphones and DJ STYLE, over Apex Studios in red fading to blue">
+$("#iconItem").onclick = () => openSheet(`<h2>App icon</h2><img class="iconbig" src="icon-1024.png" alt="Stylish Entertainment Studios app icon: the red APEX drone with its camera head, headphones and DJ STYLE, over Apex Studios in red fading to blue">
   <p>To use this icon on your iPhone Home Screen:</p>
   <div class="btsteps">
     <div><b>1.</b> Press and hold the picture above and tap <b>Save to Photos</b>.</div>
     <div><b>2.</b> Open the <b>Shortcuts</b> app, tap <b>+</b>, tap <b>Add Action</b>, search for <b>Open URLs</b>, and paste the app's link into it.</div>
     <div><b>3.</b> Tap the shortcut's name at the top, choose <b>Add to Home Screen</b>, tap the small icon, choose <b>Choose Photo</b>, and pick the icon you saved.</div>
-    <div><b>4.</b> Name it <b>Apex Studios DJ App</b> and tap <b>Add</b>.</div>
+    <div><b>4.</b> Name it <b>Stylish Entertainment Studios DJ APP</b> and tap <b>Add</b>.</div>
   </div><div class="foot"><button class="btn primary" type="button" data-close>Done</button></div>`);
 $("#viewSel").onchange = e => { const v = e.target.value; if (v === "__new") { e.target.value = st.view; document.querySelector('[data-act="newpl"]').click(); return; } st.view = v; lsSet("cb.view", st.view); renderAll(); $("#content").scrollTop = 0; };
 $("#moreBtn").onclick = () => { const p = document.querySelector(".player"), open = !p.classList.contains("open"); p.classList.toggle("open", open); $("#moreBtn").setAttribute("aria-expanded", open); $("#moreBtn").setAttribute("aria-label", open ? "Hide extra controls" : "Show all controls"); };
@@ -7654,7 +7771,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) kick
   if (had > 0 && st.tracks.size === 0) setTimeout(() => toast(FRAMED ? `Your phone cleared this app's saved songs (${had} were here). This can happen in the Claude app's viewer; for songs that stay put, open the link in Safari and use Share → Add to Home Screen, then add your songs there.` : `Your phone cleared this app's saved songs (${had} were here). Add them again; keeping the app on your Home Screen helps them stay.`, 15000), 800);
   const broken = [];
   if (crashed) { const t = st.tracks.get(crashed); if (t) { t.anFail = 1; dbPut("tracks", t).catch(() => {}); setTimeout(() => toast(`“${t.title}” was too big for this device to analyze, so it was skipped. It still plays.`, 7000), 1200); } }
-  if (false) toast("This browser isn't letting Apex Studios DJ App save. Songs you add will be gone when you close the page.", 7000);
+  if (false) toast("This browser isn't letting Stylish Entertainment Studios DJ APP save. Songs you add will be gone when you close the page.", 7000);
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   if (st.view !== "library" && !curPl()) st.view = "library";
   try { renderAll(); } catch (e) { st.view = "library"; st.q = ""; try { renderAll(); } catch (e2) { $("#content").innerHTML = `<div class="empty"><h2>My DJ Library</h2><p>Something went wrong showing your songs (${esc(e2.message)}). Your songs are safe; reload the page.</p></div>`; } }
