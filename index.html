@@ -1520,7 +1520,10 @@ let echoLeft = 1, proMixN = 0;
 // (10.30: every extra laid on the mix's real beats, beatGrid / laySample, and measured by the beat audit on full 30-mix sets, on the
 // Mac's WebKit and on the iPhone's own engine in Xcode's simulator; one that misses 5 ms is switched off here)
 const TEASE_BREAK = false;   // (10.36: no beat break for the word tease: the old song's music never dips out for it)
-const EXTRA_ON = { hooks: true, tease: true, riff: true, stabs: true, swell: true, scratch: true, roll: true, breaks: true, samples: true, perc: true, answer: true, echo: true };
+// (10.51, Tony 12-23: "the vocal samples are off beat and rhythm", and 12-21: "the part where the old song comes back in short pieces
+// over the new beat". Off until each is measured on the beat AND in the song's own rhythm: the old song's samples, the old-school
+// breaks, the extra percussion (trap/afro/disco/house), the word tease and the vocal hooks)
+const EXTRA_ON = { hooks: false, tease: false, riff: true, stabs: true, swell: true, scratch: true, roll: true, breaks: false, samples: false, perc: false, answer: true, echo: true };
 const extrasOn = name => window.__extras === true || (name ? !!(EXTRA_ON[name] || (window.__extrasOn && window.__extrasOn[name])) : false);
 const A = () => decks[active], B = () => decks[1 - active];
 let silentUrl = null;
@@ -6938,7 +6941,7 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.50";
+const APP_VERSION = "10.51";
 const CHANGELOG = [
   ["10.45", "December 19, 2026", ["UPDATES: the app updates itself when it opens, even when it is asking \"Keep the music going?\""]],
   ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
