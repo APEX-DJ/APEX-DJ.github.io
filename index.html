@@ -1567,7 +1567,7 @@ function levelerTick() {
 function ensureCtx() {
   if (actx) return actx;
   playbackSession();
-  actx = new (window.AudioContext || window.webkitAudioContext)();
+  actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" });   // (10.50: a bigger output buffer. With the default tiny one, a busy Mac (3 TVs, DisplayLink, video) starved the sound card: 3,736 dropouts in 100 min on 12-23, heard as static. Mix timing is inside the audio graph, so the extra delay changes nothing in the mixes)
   actx.addEventListener("statechange", () => { if (document.hidden) checkBg(); }); // the phone stopped the mixer: hand off right away
   master = actx.createGain(); // the full mix: everything the app plays meets here
   volNode = actx.createGain(); applyVol();
@@ -6938,7 +6938,7 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.49";
+const APP_VERSION = "10.50";
 const CHANGELOG = [
   ["10.45", "December 19, 2026", ["UPDATES: the app updates itself when it opens, even when it is asking \"Keep the music going?\""]],
   ["10.44", "December 19, 2026", ["BEAT LOOPS: the 258 .wav loops are loops now, not songs. The ones that measured tight can be used under your mixes", "Linking your music folder again no longer adds the same loops twice"]],
