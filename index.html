@@ -363,7 +363,10 @@ button{cursor:pointer}
 }
 .mixsep{margin:14px 0 6px;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:700;color:var(--gold);background:var(--gold-wash);text-align:center}
 .row.dim{opacity:.4}
-.pctbox{display:inline-block;background:#ff2d95;color:#fff;font-weight:800;padding:0 6px;border-radius:6px;box-shadow:0 0 8px rgba(255,45,149,.55);line-height:1.5}
+.pctbox{display:inline-block;background:transparent;color:#fff;font-weight:900;font-size:1.3em;padding:0 7px;border:2px solid #fff;border-radius:7px;line-height:1.35;vertical-align:middle;animation:pctFlash 1.1s ease-in-out infinite}
+.pctbox.lo{color:#7fdcff;border-color:#7fdcff;box-shadow:0 0 10px rgba(127,220,255,.75);animation:none}
+@keyframes pctFlash{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.pctbox{animation:none}}
 .mixtag{font:700 10px var(--mono);padding:1px 6px;border-radius:999px;margin-right:4px;white-space:nowrap}
 .list .row.mixgreen{box-shadow:inset 4px 0 0 #22c55e} .list .row.mixorange{box-shadow:inset 4px 0 0 var(--orange)}
 .list .row.mixgreen:not(.xpl) .r-t b{color:#22c55e!important} .list .row.mixorange:not(.xpl) .r-t b{color:var(--orange)!important}
@@ -982,7 +985,10 @@ function mixScore(a, b, rateA = 1) {
   const tScore = gap <= 1 ? 100 : Math.max(0, 100 - (gap - 1) * 12);
   const kScore = { perfect: 100, good: 96, ok: 88, clash: 55, unknown: 85 }[k.level];   // (10.54: a key clash was 62, which let a clashing pair at the same tempo score exactly 92% and still mix, as Stevie B "Party Your Body" into "Can You Hear Me Now" did on 12-24; now a clash tops out at 91%, so it plays out and fades)
   const pct = Math.round(0.8 * tScore + 0.2 * kScore - (halfTime ? 6 : 0));
-  return { pct, ok: pct >= (S.mixMin || 92), gap, key: k, why: pct >= (S.mixMin || 92) ? "" : k.level === "clash" ? "keys clash" : `${gap.toFixed(1)}% tempo gap` };
+  // (10.55, Tony 12-24: a pair held under the mark only by a key clash still mixes: the bass and beats mix, and the new
+  // song's other instruments rise in smoothly 8 beats after the mix is over; see clashRise)
+  const clashMix = k.level === "clash" && pct < (S.mixMin || 92) && S.clashMix !== false && Math.round(0.8 * tScore + 0.2 * 88 - (halfTime ? 6 : 0)) >= (S.mixMin || 92);
+  return { pct, ok: pct >= (S.mixMin || 92) || clashMix, clashMix, gap, key: k, why: pct >= (S.mixMin || 92) ? "" : clashMix ? "keys clash: the bass and beats mix first" : k.level === "clash" ? "keys clash" : `${gap.toFixed(1)}% tempo gap` };
 }
 /* How two songs meet (both on whole-number tempos):
    beat  within the tempo limit (6%): the new song locks to the playing song's tempo
@@ -1057,7 +1063,7 @@ function bestOrder(ids, startId) {
     if (!o) { g.push(t); continue; } if (t.id === startId || (o.id !== startId && copyRank(t) > copyRank(o))) { g[g.indexOf(o)] = t; twins.push(o); } else twins.push(t); }
   const T = [...groups.values()].flat();
   if (!T.length) return { order: [...new Set(ids)].filter(id => st.tracks.has(id)), chained: 0, faded: 0 };
-  const pair = (a, b) => { const k = a.id + "|" + b.id; if (!memo.has(k)) { const sc = mixScore(a, b); memo.set(k, { ok: sc.pct >= (S.mixMin || 92), kr: KEY_RANK[compat(a.key, b.key).level], gap: a.bpm && b.bpm ? (bpmMatch(a.bpm, b.bpm).eff / a.bpm - 1) * 100 : 99 }); } return memo.get(k); };
+  const pair = (a, b) => { const k = a.id + "|" + b.id; if (!memo.has(k)) { const sc = mixScore(a, b); memo.set(k, { ok: sc.ok, kr: KEY_RANK[compat(a.key, b.key).level], gap: a.bpm && b.bpm ? (bpmMatch(a.bpm, b.bpm).eff / a.bpm - 1) * 100 : 99 }); } return memo.get(k); };
   // (only songs within beat-mixing range of a song's tempo, or half or double it, can follow it in the chain: each step looks
   // at those few, found by their tempo, not the whole library: a big library's order is ready in a fraction of a second)
   const sx = Math.max(0.01, S.maxStretch || 0) / 100 + 0.002, buckets = new Map();
@@ -1955,7 +1961,7 @@ function cancelMix() {
   if (m.layer) try { m.layer.src.stop(); } catch (e) {}
   for (const s0 of [].concat(m.preLoop || [])) try { s0.stop(); } catch (e) {}   // (the new song's beat loop, every pass of it)
   if (bus) setParam(bus.gain, 1);
-  clearAudio(m.releaseTimer); clearAudio(m.rewindTimer); if (m.rewind && m.to && m.to.el.clearLoop) m.to.el.clearLoop();
+  clearAudio(m.releaseTimer); clearAudio(m.rewindTimer); if (m.rewind && m.to && m.to.el.clearLoop) m.to.el.clearLoop(); if (m.clashRise) clearInterval(m.clashRise.poll);
   if (m.to) { m.to.el.pause(); setParam(m.to.gain.gain, 0); resetFx(m.to); m.to.track = null; }
   if (m.from) { setParam(m.from.gain.gain, 1); resetFx(m.from); if (m.from.el.clearLoop) m.from.el.clearLoop(); }
 }
@@ -2827,7 +2833,7 @@ async function startProMix() {
       // from the Beat Loops bridges the two, locked on the old song's beat, and the new song comes in on that break once the
       // old song has gone (never two voices, and no slam)
       if (bLoopFrom == null) { const Nguess = Math.round(60 / pA * rA0);
-        if ([...st.loops.values()].some(h => loopReady(h, Nguess))) { bridgeBed = true; bLoopB = 16;
+        if (S.breakBridge === true && [...st.loops.values()].some(h => loopReady(h, Nguess))) { bridgeBed = true; bLoopB = 16;   // (10.55: off unless turned on; Tony heard it as a cut-out and a gap)
           const introB = Math.max(0, (vIn - bStart) / pB);
           bPre = warpLikely ? Math.max(0, Math.ceil((wAt0 - introB) / 16) * 16) : Math.min(mixEnd, Math.ceil((mixEnd - introB) / 16) * 16); }
         else bLoopB = 0; }
@@ -3540,6 +3546,7 @@ async function startProMix() {
     // sentence and then swap again over the mixing beats... this should be our goal and hallmark"): while both beats play together (or
     // the old voice rides the new beat), the two songs' sentences take turns. One whole sentence at a time gets the voice; the other
     // song's sentence that would overlap it stays out (its real instrumental plays), never cut mid-line. Needs both instrumentals.
+    window.__tradeGate = { stA: !!stA, stB: !!stB, aKnown: !!vp.aKnown, bKnown: !!vp.bKnown, hook: !!hookPlan, exitAt: exitAt != null, rideCut: !!mapInfo.rideCut, master: !!master };   // (tests: why a mix did or didn't trade lines)
     if (!window.__noTrade && stA && stB && vp.aKnown && vp.bKnown && !hookPlan && exitAt == null && !(mapInfo.rideCut)) {
       const h0 = rideTR != null ? Math.round((rideTR - tCut) / P * H) : 0;
       const hEnd = Math.min(master ? (totalB - VOCAL_IN_BEFORE_END - 8) * H : swapB * H, shortEndB != null ? shortEndB * H : Infinity, mapInfo.ride && mapInfo.ride.held != null ? Math.floor(mapInfo.ride.held / P * H) : Infinity, rideTR == null && mapInfo.end != null ? Math.floor((mapInfo.end - tCut) / P * H) : Infinity);
@@ -3819,6 +3826,22 @@ async function startProMix() {
       }
     }
   }
+  // (10.55) KEY CLASH: only the new song's bass and beats play during the mix; its other instruments (the mids, where the
+  // key lives) stay down and rise in smoothly over 8 beats, starting 8 beats after the mix is over (see finishMix)
+  mix.clashRise = null;
+  if (compat(ft.key, nt.key).level === "clash" && S.clashMix !== false && mode !== "cut") {
+    setParam(to.mid.frequency, 900); setParam(to.mid.Q, 0.35);
+    auto(to.mid.gain, [[tCut - 0.01, -24, "set"]]); auto(to.high.gain, [[tCut - 0.01, -6, "set"]]);
+    const cr = mix.clashRise = { from: null, beats: 8, P, done: false }, myMix = mix;
+    const riseNow = t1 => { if (cr.done) return; cr.done = true; cr.from = +t1.toFixed(2); clearInterval(cr.poll); const t2 = t1 + 8 * P;
+      const now = actx.currentTime, f = clamp(1 - (now - t1) / (t2 - t1), 0, 1);   // (already part way up: carry on from there, no dip)
+      if (now >= t2) { setParam(to.mid.gain, 0); setParam(to.high.gain, 0); }
+      else if (now > t1) { auto(to.mid.gain, [[now, -24 * f, "set"], [t2, 0, "lin"]]); auto(to.high.gain, [[now, -6 * f, "set"], [t2, 0, "lin"]]); }
+      else { auto(to.mid.gain, [[now, -24, "set"], [t1, -24, "set"], [t2, 0, "lin"]]); auto(to.high.gain, [[now, -6, "set"], [t1, -6, "set"], [t2, 0, "lin"]]); }
+      to.clashRiseTimer = atAudio(t2 + 0.1, () => { setParam(to.mid.frequency, 1000); setParam(to.mid.Q, 0.8); }); };
+    cr.rise = riseNow;   // the mix is over once the old song (and any of its voice riding on) is silent: the music rises 8 beats later
+    cr.poll = setInterval(() => { if (mix !== myMix) return clearInterval(cr.poll);
+      if (actx.currentTime > tCut + 2 * P && from.gain.gain.value < 0.01 && !(from.vride && from.vride.gain.value > 0.01)) riseNow(actx.currentTime + 8 * P); }, 200); }
   lastMixInfo = { at: Date.now(), from: ft.title, to: nt.title, mode, N0, N: Nb, lag: Math.round(lag * 1000), lagQ, drift, points, riderMax: +riderMax.toFixed(1), layer: !!layer, nudges: nudges.length, lockA: !!la, lockB: !!lb, gA: +gA.toFixed(2), gB: +gB.toFixed(2) };
   // THE MIX'S REAL BEATS (every extra is laid on them): the old song's drum hits as they will play (its lead-in loop, then the
   // mix) until its beat is gone, then the new song's, both from their drum maps through the decks as scheduled
@@ -3832,7 +3855,7 @@ async function startProMix() {
   const Rmix = realBeats(), gCut = beatGrid(Rmix, tCut, P, true), pbB = prepBeats(nt); mix.realBeats = Rmix;
   const gridAt = (t, Pf) => { if (gCut.fallback) return beatGrid(null, t, Pf || P); const k = Math.round((t - tCut) / (Pf || P)); return x => gCut(x + k); };
   // the loop leg's move: a DJ drop when one is due, otherwise scratches, a beat roll or a word tease (rotating)
-  const dropDue = S.dropEvery > 0 && ++mixCount % S.dropEvery === 0, moves = []; if (mix.rewind) moves.push(`new song back to its top for the last 32 beats (${mix.rewind.saved} beats of it saved)`);
+  const dropDue = S.dropEvery > 0 && ++mixCount % S.dropEvery === 0, moves = []; if (mix.rewind) moves.push(`new song back to its top for the last 32 beats (${mix.rewind.saved} beats of it saved)`); if (mix.clashRise) moves.push("keys clash: the new song's bass and beats mix first, its music rises in 8 beats after the mix");
   if (breakLayer) moves.push(`old-school breaks sliding in and echoing out: ${breakLayer}`);
   if (warp && warp.info.ok && warp.info.bridge) moves.push(`break bridge: ${warp.info.bed} rides locked under the old song, and the new song comes in on it once the old song is gone`);
   else if (warp && warp.info.ok && warp.info.bed) moves.push(`sung intro kept, with ${warp.info.bed === "its own beat break" ? "its own beat break (from later in the song)" : `a classic break (${warp.info.bed})`} under it, locked, until its beat comes in`);
@@ -4617,6 +4640,9 @@ function finishMix() {
   let back = null; try { if (extrasOn("answer") && m.pro && from.el === from.bp && !(m.moves || []).some(x => /^call and answer/.test(x))) back = answerBack(m, from, to, oldTrack); else if (window.__ansDbg) console.info("APEX answer-debug: not tried", m.pro, from.el === from.bp); } catch (e) { back = null; if (window.__ansDbg) console.info("APEX answer-debug: error " + e.message); }
   if (from.bp && from.el === from.bp) from.bp.load(null); // let go of the old song's audio right away: phones have little memory to spare
   setParam(to.gain.gain, 1); resetFx(to); if (!m.pro) to.el.playbackRate = m.rate;
+  if (m.clashRise) { const cr = m.clashRise; clearInterval(cr.poll);   // (10.55: key clash, the music rises in smoothly; resetFx just undid the EQ, so put it back and finish the rise)
+    setParam(to.mid.frequency, 900); setParam(to.mid.Q, 0.35);
+    const t1 = cr.done ? cr.from : actx.currentTime + 8 * cr.P; cr.done = false; cr.rise(Math.max(actx.currentTime, t1)); }
   if (m.pro && m.mode !== "cut" && oldTrack && to.track) pairWatch = { a: oldTrack.id, b: to.track.id, at: Date.now() };
   active = to.i; st.qi = m.nextI; st.played.add(to.track.id); st.forcedNext = false; if (st.fadeNextId === to.track.id) st.fadeNextId = null;
   if (m.pro) {
@@ -5604,7 +5630,7 @@ function keyChip(t, ref) {
 }
 function mixTagFor(prev, t, i, mine) { // how this song comes in after the one above it
   if (!mine && S.unmatched === "skip" && i >= mixOrderCache.chained) return `<span class="mixtag x">skipped</span>`;
-  const sc = mixScore(prev, t); if (sc.ok) return `<span class="mixtag m">mix ${pctBox(sc.pct)}</span>`;
+  const sc = mixScore(prev, t); if (sc.ok) return `<span class="mixtag m">mix ${pctBox(sc.pct, sc.ok)}</span>`;
   return mixMode(prev, t) === "ride" ? `<span class="mixtag r">tempo ride</span>` : `<span class="mixtag c">filter blend</span>`;
 }
 /* GREEN / ORANGE in the song list: a song is GREEN when it can beat-mix with another song in the library (either way round, at the
@@ -5768,9 +5794,9 @@ function renderPlayerText() {
   if (S.automix && S.style === "beatmix") {
     const r = A().el.playbackRate || 1, eff = Math.round(cur.bpm * r), sc = mixScore(cur, nt, r);
     if (st.fadeNextId === nt.id) tempo = "fades in at the end of this song (your choice)";
-    else if (!sc.ok) tempo = `plays to the end and fades into the next song ${pctBox(sc.pct)}, under ${S.mixMin || 92}%: too far apart to mix`;
-    else if (proReady(A(), nt)) { const md = mixMode(cur, nt, r); tempo = md === "beat" ? `beat mix locked at ${eff} BPM ${pctBox(sc.pct)}` : md === "ride" ? `tempo ride ${eff} → ${Math.round(nt.bpm)} BPM` : `filter blend into ${Math.round(nt.bpm)} BPM`; }
-    else tempo = sc.ok ? `beat mix ${pctBox(sc.pct)}` : `smooth fade (${sc.why || "no match"})`;
+    else if (!sc.ok) tempo = `plays to the end and fades into the next song ${pctBox(sc.pct, sc.ok)}, under ${S.mixMin || 92}%: too far apart to mix`;
+    else if (proReady(A(), nt)) { const md = mixMode(cur, nt, r); tempo = md === "beat" ? `beat mix locked at ${eff} BPM ${pctBox(sc.pct, sc.ok)}` : md === "ride" ? `tempo ride ${eff} → ${Math.round(nt.bpm)} BPM` : `filter blend into ${Math.round(nt.bpm)} BPM`; }
+    else tempo = sc.ok ? `beat mix ${pctBox(sc.pct, sc.ok)}` : `smooth fade (${sc.why || "no match"})`;
   }
   const cueMore = st.cue.filter(x => x !== nt.id).length;
   // THE SAME SONG AGAIN (another version of the one playing, or of one already played): said right here, with a one-tap way out
@@ -6061,7 +6087,7 @@ function planSheet() {
     const prev = T[i - 1], sc = prev ? mixScore(prev, t) : null, md = !prev ? null : !S.automix || t.bad || prev.bad ? "fade" : mixMode(prev, t);
     if (sc && !sc.ok && !inTail && S.nextMode === "best") { inTail = true; rows += `<div class="sep">The rest, highest BPM first: filter blends keep it pumping</div>`; }
     if (md) n[md]++;
-    const lab = { beat: `<span class="tx bm" title="Match ${sc && sc.pct}%">beat mix ${prev ? Math.round(prev.bpm || 0) : ""}${sc && sc.pct != null ? " " + pctBox(sc.pct) : ""}</span>`, ride: `<span class="tx bm">ride ${Math.round(prev && prev.bpm || 0)}→${Math.round(t.bpm || 0)}</span>`,
+    const lab = { beat: `<span class="tx bm" title="Match ${sc && sc.pct}%">beat mix ${prev ? Math.round(prev.bpm || 0) : ""}${sc && sc.pct != null ? " " + pctBox(sc.pct, sc.ok) : ""}</span>`, ride: `<span class="tx bm">ride ${Math.round(prev && prev.bpm || 0)}→${Math.round(t.bpm || 0)}</span>`,
       cut: `<span class="tx fd">filter blend</span>`, fade: `<span class="tx fd">fade</span>` };
     const how = !md ? `<span class="tx bm">${A().track && A().track.id === t.id ? "now" : "first"}</span>` : lab[md];
     const isNow = A().track && A().track.id === t.id, isNext = A().track && st.nextI != null && st.queue[st.nextI] === t.id;
@@ -6508,7 +6534,10 @@ function mediaMeta() {
 }
 try {
   navigator.mediaSession.setActionHandler("play", () => { if (!st.playing) togglePlay(); });
-  navigator.mediaSession.setActionHandler("pause", () => { if (st.playing) togglePlay(); });
+  // (10.55, Tony 12-24: "the play button seems to be stopping right it starts": the Mac sent a media "pause" half a second after
+  // every press of Play. A pause that lands within 3 s of the music starting is not the person's: it's ignored)
+  { let was = st.playing; window.__playAt = 0; setInterval(() => { if (st.playing && !was) window.__playAt = performance.now(); was = st.playing; }, 150); }
+  navigator.mediaSession.setActionHandler("pause", () => { if (st.playing && performance.now() - (window.__playAt || 0) > 3000) togglePlay(); });
   navigator.mediaSession.setActionHandler("nexttrack", () => bgMode ? bgAdvance() : S.automix ? mixNow() : skipNext());
   navigator.mediaSession.setActionHandler("previoustrack", () => skipPrev());
 } catch (e) {}
@@ -6591,7 +6620,7 @@ function nextOptions(from, n) {
   // songs not heard yet first; with fewer than that left (a short list), songs already played fill in (never the same song twice in a row)
   const fresh = all.filter(t => !st.played.has(t.id) && !twinPlayed(t)), pool = fresh.length >= n ? fresh : [...fresh, ...all.filter(t => !fresh.includes(t))];
   const cost = t => { const sc = mixScore(from, t), kr = KEY_RANK[compat(from.key, t.key).level], gap = from.bpm && t.bpm ? (bpmMatch(from.bpm, t.bpm).eff / from.bpm - 1) * 100 : 99;
-    return (sc.pct >= (S.mixMin || 92) ? 0 : 1e4) + kr * 100 + Math.abs(gap) * 10 + (gap >= -0.3 ? 0 : 8) + grooveCost(from, t); };
+    return (sc.ok ? 0 : 1e4) + kr * 100 + Math.abs(gap) * 10 + (gap >= -0.3 ? 0 : 8) + grooveCost(from, t); };
   const picks = []; for (const t of pool.map(t => [t, cost(t)]).sort((a, b) => a[1] - b[1])) { if (picks.some(u => sameSong(u, t[0]))) continue; picks.push(t[0]); if (picks.length >= n) break; }
   return picks;
 }
@@ -6602,7 +6631,7 @@ function nextPicker() {
   const live = mix ? mix.to && mix.to.track : null, from = live || cur, nt = !live && st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null, PER = 7, PAGES = 3;
   const top = nextOptions(from, 400).filter(t => { const sc = mixScore(from, t); return sc.ok && sc.pct >= 96; }).slice(0, PER * PAGES);
   const page = Math.min(nextPicker.page || 0, Math.max(0, Math.ceil(top.length / PER) - 1)), opts = top.slice(page * PER, page * PER + PER), pages = Math.ceil(top.length / PER); nextPicker.page = 0;
-  const info = t => { const sc = mixScore(from, t); return [t.bpm ? Math.round(t.bpm) + " BPM" : "", t.key ? esc(t.key) : "", sc.ok ? `beat mix ${pctBox(sc.pct)}` : "smooth fade"].filter(Boolean).join(" · "); };
+  const info = t => { const sc = mixScore(from, t); return [t.bpm ? Math.round(t.bpm) + " BPM" : "", t.key ? esc(t.key) : "", sc.ok ? `beat mix ${pctBox(sc.pct, sc.ok)}` : "smooth fade"].filter(Boolean).join(" · "); };
   const head = !top.length ? `No songs mix at 96% or better out of “${esc(nm(from.title))}”. Search for one below.` : `Songs that mix at 96% or better out of “${esc(nm(from.title))}”${pages > 1 ? ` (list ${page + 1} of ${pages})` : ""}:`;
   openSheet(`<h2>${live ? "After this mix" : "Mix in next"}</h2><p>${live ? `“${esc(nm(live.title))}” is mixing in now. ` : nt ? `Lined up: <b>${esc(nm(nt.title))}</b>. ` : ""}${head}</p>
     <div class="menu">${opts.map((t, i) => `<button type="button" data-np="${page * PER + i}" class="${i === 0 && page === 0 ? "go" : ""}"><b>${esc(nm(t.title))}</b>${t.artist ? " · " + esc(nm(t.artist)) : ""}<br><small>${info(t)}</small></button>`).join("")}
@@ -6714,7 +6743,7 @@ function bestMixes(n = 5) {
 function bestMixesHtml() {
   const b = bestMixes(); if (!b) return "";
   const nt = nextTrack(), row = (x, fadeOnly) => { const t = x.t, kl = x.sc.key ? x.sc.key.label : "";
-    return `<div class="bm"><div class="bmt"><b>${esc(nm(t.title))}</b><small>${[t.artist ? esc(nm(t.artist)) : "", Math.round(t.bpm) + " BPM", t.key ? `${t.key}` : "", pctBox(x.sc.pct), esc(kl)].filter(Boolean).join(" · ")}</small></div>
+    return `<div class="bm"><div class="bmt"><b>${esc(nm(t.title))}</b><small>${[t.artist ? esc(nm(t.artist)) : "", Math.round(t.bpm) + " BPM", t.key ? `${t.key}` : "", pctBox(x.sc.pct, x.sc.ok), esc(kl)].filter(Boolean).join(" · ")}</small></div>
       <div class="bmb">${fadeOnly ? "" : `<button type="button" class="btn primary" data-bm="next:${t.id}">Mix in next</button>`}<button type="button" class="btn" data-bm="fade:${t.id}">Fade in at the end</button></div></div>`; };
   return `<div class="bestmix"><h3>Best mixes with “${esc(nm(b.cur.title))}”</h3>${b.top.length ? b.top.map(x => row(x)).join("")
     : `<p class="bmnone">No great matches for this mix.</p>${nt ? `<button type="button" class="btn" data-bm="fade:${nt.id}">Fade into the next song (“${esc(nm(nt.title))}”) at the end of this one</button>` : ""}${b.near.length ? `<h3 class="bmnear">Closest (they'd fade, not beat-mix)</h3>${b.near.map(x => row(x, true)).join("")}` : ""}`}</div>`;
@@ -7111,8 +7140,12 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.54";
+const APP_VERSION = "10.55";
 const CHANGELOG = [
+  ["10.55", "December 24, 2026", ["NO GAP BETWEEN APEX BLENDS: songs that sing from their first beat no longer get a drum break slipped in between with the old song's last bars looping. They mix straight from one to the next",
+    "KEY CLASHES MIX AGAIN: a pair held under 92% only by clashing keys mixes. The new song's bass and beats come in first; its other instruments rise in smoothly over 8 beats, starting 8 beats after the old song has gone",
+    "PLAY KEEPS PLAYING: the Mac sent a stray pause half a second after Play; a pause right after the music starts is now ignored",
+    "THE % BOX: a white outline with a bigger, flashing number. A pair under the mark shows its % in a bright baby blue frame"]],
   ["10.54", "December 24, 2026", ["AUTO MIX UNDER 92%: a next song that matches under 92% is never forced into a mix. This song plays to its end and fades into the next one, and Up Next says so. (Mix now still mixes when you press it)",
     "DJ DROPS: the Drop button and the drops in the mixes play your own 7 DJ Stylez drops, one after another, exactly as made",
     "CLEAN is on: flagged words are taken out (Settings can turn it off)",
@@ -7374,7 +7407,7 @@ $("#verBtn").onclick = () => openSheet(`<h2>What's new</h2><div class="log">${CH
    with its own little twist. Each word works through the whole set of routines (in its own shuffled order) before
    repeating, so the moves keep changing: piano keys, spins, flips, falling back, falling forward, a bowling strike,
    an explosion, rolling in, flying away, flying in and a wave. Fast songs dance at half time so it never looks frantic. */
-function pctBox(n) { return `<span class="pctbox">${n}%</span>`; }   // (10.52, Tony 12-23: the mix % in a hot pink box everywhere)
+function pctBox(n, ok) { if (ok == null) ok = n >= (S.mixMin || 92); return `<span class="pctbox${ok ? "" : " lo"}">${n}%</span>`; }   // (10.55, Tony 12-24: white outline, no fill, bigger, flashing; under the mark a bright baby blue frame)
 const TITLE = "Stylish Entertainment Studios DJ APP";
 (function buildTitle() {
   $("#word").innerHTML = TITLE.split(" ").map((w, wi) => `<span class="w" data-w="${wi}" aria-hidden="true">${[...w].map(ch => `<span class="l">${ch}</span>`).join("")}</span>`).join('<span class="sp" aria-hidden="true"></span>').replace(/(<span class="w" data-w="1"[^]*?<\/span><\/span>)<span class="sp" aria-hidden="true"><\/span>/, '$1<span class="sp sp2" aria-hidden="true"></span><span class="br" aria-hidden="true"></span>');
