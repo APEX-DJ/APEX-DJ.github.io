@@ -692,7 +692,7 @@ html.desk .ddlist[hidden]{display:none}
 
 <div class="app" id="app">
   <header class="top">
-    <div class="brand"><video class="logo" id="logo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stylish Entertainment Studios DJ APP logo"></video></div>
+    <div class="brand"><video class="logo" id="logo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stylish Entertainment Studios DJ APP logo: the DJ Stylez drone"></video></div>
     <div class="titlebox"><span class="word" id="word" aria-label="Stylish Entertainment Studios DJ APP"></span><button class="ver" id="verBtn" type="button" title="See what changed in each version"></button></div>
     <div class="tright">
     <span class="search qwrap"><input class="qin" id="q" type="search" placeholder="Search songs or artists" aria-label="Search songs or artists" autocomplete="off" enterkeyhint="search"><button type="button" class="qclear" id="qClear" aria-label="Clear the search" title="Clear">×</button></span>
@@ -715,7 +715,7 @@ html.desk .ddlist[hidden]{display:none}
     <main class="content" id="content"></main>
   </div>
   <section class="miniview" id="miniview" hidden aria-label="Now playing">
-    <video src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stylish Entertainment Studios DJ APP logo"></video>
+    <video src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Stylish Entertainment Studios DJ APP logo: the DJ Stylez drone"></video>
     <div class="mt1" id="miniTitle">Nothing playing</div>
     <div class="mt2" id="miniSub">Pick a song or press play.</div>
     <div class="mbar"><i id="miniBar"></i></div>
@@ -6471,7 +6471,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- dialogs ---------- */
 function openSheet(html, mount, onClose) {
   if (!$("#scrim").hidden) { const f = sheetOnClose; sheetOnClose = null; if (f) try { f(); } catch (e) {} }
-  sheetOnClose = onClose || null; const s = $("#sheet"); s.classList.remove("scrolled"); s.innerHTML = '<div class="sheetbar"><button class="sheetx" type="button" data-close aria-label="Close">✕</button></div><video class="sheetlogo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline aria-label="Stylish Entertainment Studios DJ APP logo"></video>' + html; $("#scrim").hidden = false;
+  sheetOnClose = onClose || null; const s = $("#sheet"); s.classList.remove("scrolled"); s.innerHTML = '<div class="sheetbar"><button class="sheetx" type="button" data-close aria-label="Close">✕</button></div><video class="sheetlogo" src="logo.mp4" poster="logo-poster.jpg" autoplay muted loop playsinline aria-label="Stylish Entertainment Studios DJ APP logo: the DJ Stylez drone"></video>' + html; $("#scrim").hidden = false;
   if (mount) mount(s);
   const f = s.querySelector("input,select,button"); if (f) f.focus();
   kickLogos();
@@ -7052,8 +7052,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.52";
+const APP_VERSION = "10.53";
 const CHANGELOG = [
+  ["10.53", "December 23, 2026", ["New artwork: the DJ Stylez drone with the Stylish Entertainment Studios lettering in red and blue, on the app icon, the moving logo at the top and the share picture"]],
   ["10.52", "December 23, 2026", ["THE VOCAL TRADE: in a beat mix where both songs have instrumentals, the two songs take turns singing, one whole line at a time, back and forth over both beats, never two voices at once",
     "NEVER TWO VOICES in every pro mix: while the old song can be heard singing, the new words wait for a line start once it is quiet; then the old voice stays out",
     "Fewer extras: at most 2 added effects a mix; vocal hooks never over a vocal trade",
@@ -7468,7 +7469,7 @@ async function checkUpdate() {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
 setTimeout(checkUpdate, 5000);
-$("#iconItem").onclick = () => openSheet(`<h2>App icon</h2><img class="iconbig" src="icon-1024.png" alt="Stylish Entertainment Studios app icon: the red APEX drone with its camera head, headphones and DJ STYLE, over Apex Studios in red fading to blue">
+$("#iconItem").onclick = () => openSheet(`<h2>App icon</h2><img class="iconbig" src="icon-1024.png" alt="Stylish Entertainment Studios app icon: the DJ Stylez drone over Stylish Entertainment Studios in red and blue">
   <p>To use this icon on your iPhone Home Screen:</p>
   <div class="btsteps">
     <div><b>1.</b> Press and hold the picture above and tap <b>Save to Photos</b>.</div>
