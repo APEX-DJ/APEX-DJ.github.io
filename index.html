@@ -4896,7 +4896,7 @@ function runAudioJobs() {
   for (const j of due) { clearAudio(j.id); try { j.fn(); } catch (e) {} }
 }
 async function togglePlay() {
-  if (bgMode) { if (bgEl.paused) { await bgEl.play().catch(() => {}); st.playing = true; } else { bgEl.pause(); st.playing = false; } renderTransport(); mediaMeta(); return; }
+  if (bgMode) { if (bgEl.paused) { await bgEl.play().catch(() => {}); st.playing = true; } else { bgEl.pause(); st.playing = false; wantPlay = false; } renderTransport(); mediaMeta(); return; }
   ensureCtx();
   if (!A().track && st.queue.length && st.qi >= 0) { // reopened: pick up the same song where it was
     const at = st.resumeAt || 0; st.resumeAt = 0; await hardPlay(st.qi);
@@ -4908,7 +4908,7 @@ async function togglePlay() {
     // PAUSE freezes the whole mixer in one go: both songs, every fade, loop, tempo move and effect stop on the same sample and
     // carry on from exactly there. (Stopping each song on its own lost a mix's planned moves and restarted the songs a few
     // milliseconds apart: mixes went haywire after a pause.) Songs on the phone's backup player are paused as before.
-    st.playing = false;   // first: the mixer's "stopped" signal must not look like the phone stopping it in the background
+    st.playing = false; wantPlay = false;   // first: the mixer's "stopped" signal must not look like the phone stopping it in the background
     const media = decks.filter(d => d.track && d.el === d.media && !d.el.paused); media.forEach(d => d.el.pause()); st.resume = media;
     let frozen = false; try { await actx.suspend(); frozen = actx.state !== "running"; } catch (e) {}
     if (!frozen) { const rest = decks.filter(d => d.track && d.el !== d.media && !d.el.paused); rest.forEach(d => d.el.pause()); st.resume = media.concat(rest); }
@@ -4994,7 +4994,7 @@ function mixNow() {
 function deckEnded(d) {
   if (d !== A() || mix) return;
   if (d.track) logMix("ended", st.nextI == null ? "end of the list" : !S.automix ? "Auto mix is off: the song played to its end" : "the song reached its end before a mix started", d.track.title, st.nextI != null ? (st.tracks.get(st.queue[st.nextI]) || {}).title : "");
-  if (st.nextI != null) hardPlay(st.nextI); else { st.playing = false; renderTransport(); }
+  if (st.nextI != null) hardPlay(st.nextI); else { st.playing = false; if (!S.loop) wantPlay = false; renderTransport(); }
 }
 decks.forEach(d => d.media.addEventListener("ended", () => { if (d.el === d.media) deckEnded(d); }));
 /* songs added before 6.78 get the precise beat grid the first time they're loaded */
@@ -5422,6 +5422,7 @@ async function storageCheck() {
     <p><b style="color:var(--green)">${ok}</b> of ${all.length} songs are saved and readable${bad.length ? `, <b style="color:var(--red)">${bad.length}</b> need their audio again` : ""}. Songs use ${gb(bytes)}.</p>
     <p style="font-size:13px">Space for this app: ${est && est.quota ? `${gb(est.usage || 0)} used of ${gb(est.quota)}` : "not reported by this browser"} · kept permanently: ${persisted == null ? "unknown" : persisted ? "yes" : "no (the phone may clear it when space runs low)"} · version ${APP_VERSION}</p>
     ${est && est.quota && (FRAMED || est.quota < 12e9) ? `<p style="font-size:13px">${roomHelp({ quota: est.quota, usage: est.usage || 0 })}</p>` : ""}
+    ${(() => { const rc = (lsGet("cb.recover") || []).filter(x => Date.now() - x.at < 7 * 864e5); return rc.length ? `<p style="font-size:13px">Keep-alive restarted the music ${rc.length} time${rc.length === 1 ? "" : "s"} this week (last: ${esc(rc[rc.length - 1].what)}).</p>` : ""; })()}
     ${(() => { const sl = (lsGet("cb.stalls") || []).filter(x => Date.now() - x.at < 7 * 864e5); return sl.length ? `<p style="font-size:13px">Music stopped by itself ${sl.length} time${sl.length === 1 ? "" : "s"} this week and was started again${sl.some(x => x.byKeep) ? " (the lock-screen helper was the cause, so it was switched off until the app was opened again)" : ""}.</p>` : ""; })()}
     ${bad.length ? `<details class="dupd"><summary>Show the ${bad.length} song${bad.length === 1 ? "" : "s"}</summary><div class="menu" style="max-height:30vh;overflow:auto">${bad.map(t => `<div style="padding:6px 12px">${esc(t.title)}</div>`).join("")}</div></details>` : ""}
     <div class="foot">${bad.length ? `<button class="btn" type="button" id="scFix">Re-add missing songs</button>` : ""}<button class="btn primary" type="button" data-close>Done</button></div>`,
@@ -5919,6 +5920,36 @@ function stallGuard() {
   const log = (lsGet("cb.stalls") || []).slice(-19); log.push({ at: Date.now(), ctx: ctxDown ? actx.state : null, deck: deckDown, media: d.el === d.media, byKeep: !!byKeep }); lsSet("cb.stalls", log);
   if (byKeep && !keepOff) { keepOff = true; if (bgEl.src === keepUrl) bgEl.pause(); }
 }
+/* (10.59, Tony 12-25: "I want this to be able to play 24 hours a day ... not just stop without checking itself to see, hey, I
+   should be starting. Let me get myself started back again.") THE KEEP-ALIVE: once you press play, the app means to be playing
+   until YOU press pause (or the list ends with Repeat all off). Every 2 seconds it checks itself:
+   - the music stopped without you (a song that wouldn't load, an error, the phone): it starts again, from the song it was on or
+     the next one
+   - the song says it's playing but hasn't moved for 8 seconds (stuck): it moves on to the next song with a quick fade
+   Each recovery is noted (cb.recover, shown in Storage check). Never while a song loads or a mix gets ready, and never on top of
+   your own pause. */
+let wantPlay = false, kaLastPos = -1, kaSame = 0, kaTries = 0, kaAt = 0;
+function kaNote(what) { const log = (lsGet("cb.recover") || []).slice(-29); log.push({ at: Date.now(), what, song: A().track ? A().track.title : null }); lsSet("cb.recover", log); logMix && logMix("keep-alive", what, A().track ? A().track.title : "", ""); }
+function keepAlive() {
+  if (st.playing) wantPlay = true;
+  if (!wantPlay || bgMode || document.hidden || !actx || hardPlay.busy || (mix && mix.pending) || st.busy) { kaSame = 0; return; }
+  const d = A(), now = Date.now();
+  if (!st.playing) {
+    if (now - kaAt < 6000) return; kaAt = now;
+    if (++kaTries > 6) { if (kaTries === 7) kaNote("gave up after 6 tries: press play"); return; }
+    if (d.track && !d.el.ended && (d.el.currentTime || 0) < (d.el.duration || 0) - 2) { kaNote("music stopped by itself: started again"); togglePlay().catch(() => {}); }
+    else if (st.nextI != null) { kaNote("music stopped between songs: started the next one"); hardPlay(st.nextI); }
+    else if (st.queue.length) { kaNote("the list ended: started it over"); st.played = new Set(); computeNext(); hardPlay(st.nextI != null ? st.nextI : 0); }
+    return;
+  }
+  kaTries = 0;
+  if (!d.track || actx.state !== "running" || mix) { kaSame = 0; kaLastPos = -1; return; }
+  const pos = d.el.currentTime || 0;
+  if (Math.abs(pos - kaLastPos) < 0.01) { if (++kaSame >= 4 && st.nextI != null) { kaSame = 0; kaNote("song stuck at " + fmt(pos) + ": moved on"); hardPlay(st.nextI); } }
+  else kaSame = 0;
+  kaLastPos = pos;
+}
+setInterval(() => { try { keepAlive(); } catch (e) {} }, 2000);
 /* ---------- main loop ---------- */
 function tick() {
   updateMini(); updateDeckKb(); if (++keepN % 10 === 0) { nowPlayingKeeper(); watchPair(); }
@@ -7198,8 +7229,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.58";
+const APP_VERSION = "10.59";
 const CHANGELOG = [
+  ["10.59", "December 25, 2026", ["KEEP-ALIVE, for 24-hour play: once you press play the app checks itself every 2 seconds. If the music stops without you (a song that won't load, an error) it starts again by itself, and a song stuck in place moves on to the next one. Your own pause always wins. Storage check shows how often it stepped in. Also: Stevie B's So Fresh has every \"sexy\" cut in Clean mode"]],
   ["10.58", "December 25, 2026", ["METRONOME GRID: a song the Mac has moved onto a steady grid at a whole-number BPM (125, never 124.89) plays from that version, with its vocal map, cuss spots, instrumental and clean edit all on the same grid. A grid version is only made when two separate beat finders confirm it holds; your original file is never changed. Add the Stylish Grid Versions folder to pick them up"]],
   ["10.57", "December 25, 2026", ["BEATS LOCKED TO THE END OF EVERY MIX: the new song stays steered beat by beat onto the old song's beat until the old song is gone, also after it steps back to its top for the last 32 beats. Before, it ran on at one fixed speed and a song with a live drummer could slide more than half a beat off. In 8 test mixes 9 moments in 10 are now within 2 ms (were within 35 ms), and the worst within 23 ms (was 225 ms)"]],
   ["10.56", "December 25, 2026", ["REAL CLEAN EDITS: add the new \"Stylish Clean Edits\" folder (Add music). Each one is the finished clean copy of a song: its flagged words cut from the voice, the music laid back under them at full level. With Clean on, the app plays the music under each word from it, with nothing muffled, and with the phone locked it plays the clean edit itself instead of dropping the volume at every word. They stay out of your song list"]],
