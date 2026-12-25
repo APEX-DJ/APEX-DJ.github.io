@@ -895,6 +895,7 @@ async function saveAudio(id, buf, type) {
   dbDel("files", id).catch(() => {}); // the old Blob copy (if any) isn't needed any more
 }
 async function audioBlob(id) {
+  { const tr = st.tracks.get(id); if (tr && tr.gridId && st.grids.has(tr.gridId)) id = tr.gridId; }   // (10.58) a song with a confirmed grid version plays it
   const live = sessionAudio.get(id);
   if (live) { try { await live.slice(0, 16).arrayBuffer(); return live; } catch (e) { sessionAudio.delete(id); } }
   const lt = typeof linkedTrack === "function" && linkedTrack(id);   // (10.39: a linked song plays straight from your music folder, no copy)
@@ -1146,7 +1147,7 @@ function readID3(buf) {
       else { id = strAt(u, p, 4); fsz = ver === 4 ? syncsafe(u, p + 4) : be32(u, p + 4); h = 10; }
       if (!/^[A-Z0-9]{3,4}$/.test(id) || fsz <= 0 || p + h + fsz > end) break;
       if (map[id]) out[map[id]] = decText(u.subarray(p + h, p + h + fsz));
-      else if (id === "TXXX") { const v = decText(u.subarray(p + h, p + h + fsz)); const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEANOF|CLEAN|BEATS), (.*)$/s.exec(v); if (m) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEANOF: "cleanof", CLEAN: "clean", BEATS: "beats" }[m[1]]] = m[2]; }
+      else if (id === "TXXX") { const v = decText(u.subarray(p + h, p + h + fsz)); const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEANOF|CLEAN|BEATS|GRIDOF), (.*)$/s.exec(v); if (m) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEANOF: "cleanof", GRIDOF: "gridof", CLEAN: "clean", BEATS: "beats" }[m[1]]] = m[2]; }
       p += h + fsz;
     }
   }
@@ -1170,7 +1171,7 @@ function readMP4(buf) {
       if (inIlst && type === "----") { // iTunes-style custom tags: the Mac's song data on .m4a files (APEX_ANALYSIS and friends)
         let q = p + h, name = "", val = null;
         while (q + 8 <= p + size) { const cs = dv.getUint32(q), ct = strAt(u, q + 4, 4); if (cs < 8) break; if (ct === "name") name = utf8(u.subarray(q + 12, q + cs)); else if (ct === "data") val = utf8(u.subarray(q + 16, q + cs)); q += cs; }
-        const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEANOF|CLEAN|BEATS)$/.exec(name); if (m && val != null) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEANOF: "cleanof", CLEAN: "clean", BEATS: "beats" }[m[1]]] = val;
+        const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEANOF|CLEAN|BEATS|GRIDOF)$/.exec(name); if (m && val != null) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEANOF: "cleanof", GRIDOF: "gridof", CLEAN: "clean", BEATS: "beats" }[m[1]]] = val;
       } else if (inIlst) {
         const d = p + h;
         if (d + 16 <= p + size && strAt(u, d + 4, 4) === "data") {
@@ -1812,7 +1813,7 @@ function planPro(d, nt, manual) {
       // (10.34, Tony: "short radio edits like Lil Boo Thang: play the instrumental through the mix in and transfer back to the lyrics
       // at the right point after the mix out song ends, 8 beats"): with both instrumentals the old beat is out at beat 24 anyway, so a
       // short song keeps its 60% start; its last beats carry the samples, and the new song's words wait for its end + 8 beats
-      const XINs = mixShape().XIN, tailOk = mode !== "cut" && XINs >= 24 && !!instMap().get(t.fileName) && !!(nt && instMap().get(nt.fileName));
+      const XINs = mixShape().XIN, tailOk = mode !== "cut" && XINs >= 24 && !!instMap().get(pairOf(t)) && !!(nt && instMap().get(pairOf(nt)));
       if (pickM + need > endP && tailOk && pickM >= minStart && pickM + (loopLen + XINs + 24) * pA <= endP) short = endP;
       else if (pickM + need > endP) { const fit = endP - need; const cPh = origin + Math.floor((fit - origin) / ph) * ph, cBar = origin + Math.floor((fit - origin) / bar) * bar; pickM = cPh >= lo - 16 * pA ? cPh : cBar; }
       if (pickM >= minStart && (short != null || pickM + need <= endP + 0.01)) { M = pickM; loop = null; } }
@@ -2397,7 +2398,7 @@ function csBuf(buf, h) {
 function prepBeats(t) {   // the song's beat times (seconds, as this app decodes it)
   if (!t || !t.prep || !t.prep.b) return null; if (_prepBeats.has(t.id)) return _prepBeats.get(t.id);
   try { const bin = atob(t.prep.b), u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
-    const dv = new DataView(u.buffer); let x = dv.getUint32(0, true) / 10000 + (CHROME_CLOCK ? (+t.cs || 0) / 1000 : 0); const out = [x]; for (let i = 4; i + 1 < u.length; i += 2) { x += dv.getUint16(i, true) / 10000; out.push(x); }
+    const dv = new DataView(u.buffer); let x = dv.getUint32(0, true) / 10000 + (CHROME_CLOCK && !t.gridId ? (+t.cs || 0) / 1000 : 0); const out = [x]; for (let i = 4; i + 1 < u.length; i += 2) { x += dv.getUint16(i, true) / 10000; out.push(x); }
     _prepBeats.set(t.id, out); return out; } catch (e) { return null; }
 }
 /* where in its bar (0-3, 0 = the downbeat: the kick on 1, the snare on 2 and 4) a moment of a song falls, from its drum map */
@@ -5040,7 +5041,7 @@ function refineTrack(t, buf) {
 }
 
 /* ---------- app state ---------- */
-const st = { hooks: new Map(), cleans: new Map(), loops: new Map(), tracks: new Map(), playlists: [], view: lsGet("cb.view") || "library", sort: lsGet("cb.sort") || { k: "added", dir: -1 }, q: "",
+const st = { hooks: new Map(), cleans: new Map(), grids: new Map(), loops: new Map(), tracks: new Map(), playlists: [], view: lsGet("cb.view") || "library", sort: lsGet("cb.sort") || { k: "added", dir: -1 }, q: "",
   queue: [], qi: -1, nextI: null, forcedNext: false, played: new Set(), playing: false, queueSource: null, busy: "", history: [],
   queueView: null, cue: [], libOrder: lsGet("cb.libOrder") || null, pendingDelete: null, genres: new Set() };
 const curPl = () => st.playlists.find(p => p.id === st.view) || null;
@@ -5088,7 +5089,7 @@ function syncQueueBest() { // re-plan what's left of the queue after a setting c
 }
 function instSwap(ids) {
   const byOf = instMap(), byFile = new Map(), fromInstFolder = (st.playlists.find(p => p.id === st.queueSource) || {}).name === INST_FOLDER;
-  for (const t of st.tracks.values()) if (!t.isInst && t.fileName && !t.bad) byFile.set(t.fileName, t);
+  for (const t of st.tracks.values()) if (!t.isInst && t.fileName && !t.bad) { byFile.set(t.fileName, t); if (t.gridId && t.gridFile) byFile.set(t.gridFile, t); }
   return [...new Set(ids.map(id => {
     const t = st.tracks.get(id); if (!t) return id;
     if (S.novocals && !t.isInst) { const it = byOf.get(t.fileName); return it ? it.id : byOf.size ? null : id; } // no instrumental: skipped (never the hollow vocal remover)
@@ -5319,7 +5320,7 @@ async function importFiles(files, extra = {}) {
     }
   }
   let roomFull = false;
-  let dups = list.filter(f => !/^hook - /i.test(f.name) && !/\((instrumental|clean)\)\.\w+$/i.test(f.name)).map(f => [f, dupOfFile(f)]).filter(([, t]) => t);
+  let dups = list.filter(f => !/^hook - /i.test(f.name) && !/\((instrumental|clean|grid)\)\.\w+$/i.test(f.name)).map(f => [f, dupOfFile(f)]).filter(([, t]) => t);
   let skip = new Set(), repaired = 0, already = 0;
   for (const [f, t] of dups) if (await isBroken(t)) { try { setBusy(`Repairing ${t.title}`); await repairTrack(t, f); skip.add(f); added.push(t); repaired++; } catch (e) {} }
   dups = dups.filter(([f]) => !skip.has(f));
@@ -5526,6 +5527,7 @@ async function importOne(f) {
   try { if (tags.explicit && t.apex && tags.apex && /"sc":1/.test(tags.apex)) t.explicit = JSON.parse(tags.explicit).filter(x => Array.isArray(x) && x.length >= 2); } catch (e) {}
   if (!t.explicit && /\b(clean|radio edit|instrumental|acapella free)\b/i.test(t.title + " " + f.name)) t.explicit = [];
   if (tags.inst) { let ii = {}; try { ii = JSON.parse(tags.inst); } catch (e) {} t.isInst = true; t.instOf = ii.of || ""; t.explicit = []; t.cleanChecked = 1; }
+  if (tags.gridof) { let gi = {}; try { gi = JSON.parse(tags.gridof); } catch (e) {} if (gi.of && gi.confirmed) Object.assign(t, { isGrid: true, gridOf: gi.of, gridBpm: gi.bpm, gridCheck: { agree: gi.agree, hold: gi.hold } }); }
   await takeCleanPatch(t, tags.clean); applyBeats(t, tags.beats);
   // a real copy of the audio, saved as plain binary and read back to prove it landed
   sessionAudio.set(id, f);
@@ -5546,7 +5548,8 @@ async function importOne(f) {
   }
   if (!ok) t.duration = await probeDuration(f);
   if (!ok && t.duration == null) { await dbDel("audio", id); sessionAudio.delete(id); throw new Error("This browser can't open that file type."); }
-  workEnd(); await dbPut("tracks", t); st.tracks.set(id, t);
+  workEnd(); await dbPut("tracks", t);
+  if (t.isGrid) { st.grids.set(id, t); applyGrids(); } else { st.tracks.set(id, t); if (st.grids.size) applyGrids(); }
   return t;
 }
 async function reanalyze(t, fixedBpm) {
@@ -5640,6 +5643,26 @@ const CRATE_COLORS = ["var(--red)", "var(--gold)", "var(--cyan)", "var(--violet)
 const plTracks = p => p.ids.map(id => st.tracks.get(id)).filter(Boolean);
 const INST_FOLDER = "Main Instrumentals";
 const libAll = () => [...st.tracks.values()].filter(t => !t.isInst); // My DJ Library: every song except the instrumentals (they have their own folder)
+/* (10.58, Tony 12-25: "a beat should be 125 BPM ... confirmed to be a metronome beat grid for mixing, that way it'll never come off beat")
+   THE METRONOME GRID: a song the Mac has moved onto a steady grid at a whole-number BPM (its "(Grid)" file, in Stylish Grid Versions,
+   only made when two separate beat finders confirm it holds) takes over its song: same place in your library and playlists, same
+   plays, but its audio, beats, vocal map and cuss spots all come from the grid version, with its own instrumental and clean edit */
+const GRID_KEYS = ["bpm", "duration", "beatOffset", "autoIn", "autoOut", "grid", "loud", "fine", "rhythm", "energy", "apex", "vocIn", "vocOut", "vs", "explicit", "cxMac", "cleanChecked", "prep", "cleanPatch", "cueIn", "cueOut", "dg"];
+const pairOf = t => (t && t.gridId && t.gridFile) || (t && t.fileName);
+function applyGrids() {
+  const byFile = new Map(); for (const g of st.grids.values()) if (g.gridOf && !g.bad) byFile.set(g.gridOf, g);
+  for (const o of st.tracks.values()) {
+    if (o.isInst) continue;
+    const g = S.grid !== false ? byFile.get(o.fileName) : null;
+    if (g && o.gridId === g.id) continue;
+    if (o.gridSave) { Object.assign(o, o.gridSave); for (const k of GRID_KEYS) if (!(k in o.gridSave)) delete o[k]; delete o.gridSave; }
+    delete o.gridId; delete o.gridFile; delete o.gridBpm; _prepBeats.delete(o.id);
+    if (!g) continue;
+    o.gridSave = {}; for (const k of GRID_KEYS) if (k in o) o.gridSave[k] = o[k];
+    for (const k of GRID_KEYS) { if (k in g) o[k] = g[k]; else delete o[k]; }
+    Object.assign(o, { gridId: g.id, gridFile: g.fileName, gridBpm: g.gridBpm }); delete o.cueIn; delete o.cueOut;
+  }
+}
 const cleanEditMap = () => { const m = new Map(); for (const c of st.cleans.values()) if (c.cleanOf && !c.bad) m.set(c.cleanOf, c); return m; };
 const instMap = () => { const m = new Map(); for (const t of st.tracks.values()) if (t.isInst && t.instOf && !t.bad) m.set(t.instOf, t); return m; };   // (10.37: every song uses its instrumental; a dropout in one is repaired from its song, see repairStem)
 const totalTime = list => list.reduce((s, t) => s + (t.duration || 0), 0);
@@ -6026,7 +6049,7 @@ function toggleVocals() {
   if (st.queue.length) { const done = st.queue.slice(0, st.qi + 1), rest = instSwap(st.queue.slice(st.qi + 1)).filter(id => !done.includes(id)); st.queue = done.concat(rest); st.forcedNext = false; computeNext(); }
   // the song playing switches to its other version right where it is: the Mac's real instrumental, or back to the vocal
   let other = null;
-  if (cur && !mix) { if (S.novocals && !cur.isInst) other = instMap().get(cur.fileName); else if (!S.novocals && cur.isInst) other = [...st.tracks.values()].find(x => !x.isInst && x.fileName === cur.instOf); }
+  if (cur && !mix) { if (S.novocals && !cur.isInst) other = instMap().get(pairOf(cur)); else if (!S.novocals && cur.isInst) other = [...st.tracks.values()].find(x => !x.isInst && x.fileName === cur.instOf); }
   if (other) swapVersion(other.id);
   renderVox(); voxFrame(); renderAll();
   toast(!S.novocals ? "Vocals back on." : !n ? "Instrumental only: there are no instrumentals on this phone yet, so songs play with the vocals taken out (lower quality). Add the Main Instrumentals folder from iCloud Drive for the real ones."
@@ -6211,12 +6234,12 @@ const bgStart = t => { const s = t.cueIn ?? t.autoIn ?? 0; return s > 0 && s < (
 const bgEnd = t => Math.min(bgEl.duration || Infinity, t.cueOut ?? t.autoOut ?? Infinity);
 async function bgSource(t) { // what the plain player plays for this song: {url, track, own}, or null if Clean mode can't make it clean
   if (!bgCleanNeeded(t)) { const b = await audioBlob(t.id); return b && b.size ? { url: URL.createObjectURL(b), track: t, own: true } : null; }
-  { const ce = scanned(t) && cleanEditMap().get(t.fileName); // (10.56) its finished clean edit: no word is silenced, the music plays on under it
+  { const ce = scanned(t) && cleanEditMap().get(pairOf(t)); // (10.56) its finished clean edit: no word is silenced, the music plays on under it
     if (ce) { const b = await audioBlob(ce.id).catch(() => null); if (b && b.size) return { url: URL.createObjectURL(b), track: t, own: true, clean: true }; } }
   if (scanned(t)) { // its flagged words silenced inside the MP3 itself
     try { const b = await audioBlob(t.id), u = b && b.size && mp3Silence(await b.arrayBuffer(), t.explicit); if (u) return { url: URL.createObjectURL(new Blob([u], { type: "audio/mpeg" })), track: t, own: true }; } catch (e) {}
   }
-  const it = instMap().get(t.fileName); // not checked, or not an MP3: its spotless instrumental, if you have it
+  const it = instMap().get(pairOf(t)); // not checked, or not an MP3: its spotless instrumental, if you have it
   if (it) { const b = await audioBlob(it.id).catch(() => null); if (b && b.size) return { url: URL.createObjectURL(b), track: it, own: true }; }
   return null;
 }
@@ -6500,7 +6523,7 @@ function repairStem(buf, wins, off, scale, song, songBuf) {
   return done;
 }
 async function loadStem(d, t0, t1) {
-  const t = d.track, it = t && !t.isInst && instMap().get(t.fileName); if (!it || !(d.el instanceof BufferPlayer) || !d.bp.buf) return false;
+  const t = d.track, it = t && !t.isInst && instMap().get(pairOf(t)); if (!it || !(d.el instanceof BufferPlayer) || !d.bp.buf) return false;
   if (d.stem && d.stem.track === t && d.stem.t0 <= t0 + 0.5 && d.stem.t1 >= t1 - 0.5) return true;
   if (d.stemLoading && d.stemLoading.t === t) return d.stemLoading.p;
   const p = (async () => {
@@ -6541,7 +6564,7 @@ async function cleanFromPatch(d, buf, t, spans) { // the Mac's clean patch: the 
 }
 async function cleanFromInst(d, buf, t, spans) { // the better fix, a moment later: the song's own instrumental under each word
   // (10.56: the song's own clean edit first: the very same audio, with the music alone under each word, so it lines up exactly)
-  const it = cleanEditMap().get(t.fileName) || instMap().get(t.fileName); if (!it) return t.cleanPatch ? cleanFromPatch(d, buf, t, spans) : undefined;
+  const it = cleanEditMap().get(pairOf(t)) || instMap().get(pairOf(t)); if (!it) return t.cleanPatch ? cleanFromPatch(d, buf, t, spans) : undefined;
   let u = null; try { const b = await audioBlob(it.id); u = b && new Uint8Array(await b.arrayBuffer()); } catch (e) {}
   const fr = u && mp3Frames(u); if (!fr) return;
   let done = 0;
@@ -7175,8 +7198,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.57";
+const APP_VERSION = "10.58";
 const CHANGELOG = [
+  ["10.58", "December 25, 2026", ["METRONOME GRID: a song the Mac has moved onto a steady grid at a whole-number BPM (125, never 124.89) plays from that version, with its vocal map, cuss spots, instrumental and clean edit all on the same grid. A grid version is only made when two separate beat finders confirm it holds; your original file is never changed. Add the Stylish Grid Versions folder to pick them up"]],
   ["10.57", "December 25, 2026", ["BEATS LOCKED TO THE END OF EVERY MIX: the new song stays steered beat by beat onto the old song's beat until the old song is gone, also after it steps back to its top for the last 32 beats. Before, it ran on at one fixed speed and a song with a live drummer could slide more than half a beat off. In 8 test mixes 9 moments in 10 are now within 2 ms (were within 35 ms), and the worst within 23 ms (was 225 ms)"]],
   ["10.56", "December 25, 2026", ["REAL CLEAN EDITS: add the new \"Stylish Clean Edits\" folder (Add music). Each one is the finished clean copy of a song: its flagged words cut from the voice, the music laid back under them at full level. With Clean on, the app plays the music under each word from it, with nothing muffled, and with the phone locked it plays the clean edit itself instead of dropping the volume at every word. They stay out of your song list"]],
   ["10.55", "December 24, 2026", ["NO GAP BETWEEN APEX BLENDS: songs that sing from their first beat no longer get a drum break slipped in between with the old song's last bars looping. They mix straight from one to the next",
@@ -7900,7 +7924,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) kick
   db = got.d || null; if (!db) st.dbNote = "failed:" + (got.e && (got.e.name || got.e.message) || "unknown"); mark("db");
   try {
     const [tracks, pls] = await Promise.all([dbAll("tracks"), dbAll("playlists")]); mark("read");
-    tracks.forEach(t => (t.isHook ? st.hooks : t.isCleanEdit ? st.cleans : t.isLoop ? st.loops : st.tracks).set(t.id, t)); st.playlists = pls.sort((a, b) => a.created - b.created);
+    tracks.forEach(t => (t.isHook ? st.hooks : t.isCleanEdit ? st.cleans : t.isGrid ? st.grids : t.isLoop ? st.loops : st.tracks).set(t.id, t)); applyGrids(); st.playlists = pls.sort((a, b) => a.created - b.created);
   } catch (e) { db = null; }
   const crashed = lsGet("cb.work"); workEnd();
   const had = lsGet("cb.count") || 0;
@@ -7946,7 +7970,7 @@ const linkOf = new WeakMap();                      // a File picked from the lin
 const LINK = { root: null, ok: false, dirs: new Map(), asked: false };
 const LINK_SKIP = /^(problem files|removed songs|untitled folder)/i;   // top folders that are not music to play
 const canLink = () => typeof window.showDirectoryPicker === "function" && window.self === window.top;
-const linkedTrack = id => { const t = st.tracks.get(id) || st.hooks.get(id) || st.loops.get(id); return t && t.link ? t : null; };
+const linkedTrack = id => { const t = st.tracks.get(id) || st.grids.get(id) || st.hooks.get(id) || st.loops.get(id); return t && t.link ? t : null; };
 async function linkRootLoad() {
   if (LINK.root) return LINK.root;
   try { const r = await dbGet("files", "__linkroot__"); if (r && r.handle) { LINK.root = r.handle; LINK.ok = (await r.handle.queryPermission({ mode: "read" })) === "granted"; } } catch (e) {}

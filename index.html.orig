@@ -2659,6 +2659,20 @@ function mapSteer(from, to, ft, nt, t0, t1, P, rEnd, posA) {   // (posA: where t
   to.el.setRateAt(rEnd, pairs[pairs.length - 1][1]);
   return { n: pairs.length, before, glitches, end: pairs[pairs.length - 1][1] };   // (end: the last old beat it holds the new song on)
 }
+/* (10.57) a song already playing, steered beat by beat from t0 to t1 so each of its beats lands on the old song's (as planned by posA):
+   each stretch of its speed takes it from where it is to its next beat exactly on the old song's next beat. Returns how many beats */
+function steerOnBeats(to, bB, bA, posA, t0, t1, rEnd) {
+  if (!bA || !bB || !(to.el instanceof BufferPlayer)) return 0;
+  const RA = beatTimesOn(posA, bA, t0 + 0.05, t1).map(x => x[0]); if (RA.length < 4) return 0;
+  const idx = x => { let lo = 0, hi = bB.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (bB[m] <= x) lo = m; else hi = m; } return Math.abs(bB[lo] - x) <= Math.abs(bB[hi] - x) ? lo : hi; };
+  let p = to.el._posAt(RA[0]), n = idx(p), done = 0;
+  for (let i = 0; i + 1 < RA.length && n + i + 1 < bB.length; i++) {
+    const r = (bB[n + i + 1] - p) / (RA[i + 1] - RA[i]); if (!(r > 0.5 && r < 2)) break;
+    to.el.setRateAt(r, RA[i]); p = bB[n + i + 1]; done++;
+  }
+  if (done) to.el.setRateAt(rEnd, RA[done]);
+  return done;
+}
 /* ...and its looped intro groove the same way: the loop's own beats (from its drum map, so the seam lands exactly on a beat; an
    average-tempo loop length slipped a little every time round), each steered onto the old song's beat. Returns the new source. */
 function mapSteerLoop(from, ft, nt, buf, loopFrom, nBeats, startPos, tA, tB, P, g, out, posA) {
@@ -3811,6 +3825,11 @@ async function startProMix() {
   // the end, on one of its own 8-counts, it steps back by whole 8-counts (its beat never misses) to 32 beats before its first words, and
   // those words come in right as the old song leaves: the rest of the song plays from there. Only after its words are free (the trade done)
   // and its steering finished, and only when it saves 48 beats or more.
+  // (10.57: once its steering ended the new song ran on at one fixed speed while the old song was still playing: a song with a live
+  // drummer, Stevie B's Prayer, wandered 186 ms off the old song's beat that way. It stays steered beat by beat until the old song is gone)
+  if (mapInfo && mapInfo.end != null && tEnd != null && mapInfo.end < tEnd - P && to.el instanceof BufferPlayer && !to.el.loop && mode !== "cut") {
+    try { mapInfo.tailSteer = steerOnBeats(to, prepBeats(nt), prepBeats(ft), oldPosPlan, mapInfo.end - 0.05, tEnd + 2 * P, rBx); } catch (e) { mapInfo.tailSteer = "error: " + String(e).slice(0, 80); }
+  }
   mix.rewind = null;
   if (S.rewindNew !== false && to.el instanceof BufferPlayer && to.el.timeOf && !bPre && !bLayer && !bridgeBed && !to.el.loop && mode !== "cut") {
     const bB = prepBeats(nt), p8 = nt._ph8 ? nt._ph8.p | 0 : (nt.prep ? nt.prep.bar0 | 0 : 0), ph = k => ((k - p8) % 8 + 8) % 8;
@@ -3822,6 +3841,10 @@ async function startProMix() {
       if (k - j >= 48 && isFinite(tJ) && tJ > Math.max(free, steered, actx.currentTime + 1) && tJ < tEnd) {
         to.el.setLoop(bB[j], bB[k]);
         mix.rewind = { at: +tJ.toFixed(2), from: k, to: j, saved: k - j };
+        // (10.57, Tony 12-25 "samples on the beat, top shape": after the step back its steering had already ended, so the new song played its
+        // top at one fixed speed while the old song was still there, and slid up to 60 ms off its beat in 16 s. Its top is steered beat by
+        // beat onto the old song's beats again, until the old song is gone)
+        try { mix.rewind.steer = steerOnBeats(to, bB, prepBeats(ft), oldPosPlan, tJ, tEnd + 2 * P, rBx); } catch (e) { mix.rewind.steer = "error: " + String(e).slice(0, 80); }
         mix.rewindTimer = atAudio(tJ + 2 * P, () => { if (to.el.loop && to.el.loop.end === bB[k]) to.el.clearLoop(); });
       }
     }
@@ -7152,8 +7175,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.56";
+const APP_VERSION = "10.57";
 const CHANGELOG = [
+  ["10.57", "December 25, 2026", ["BEATS LOCKED TO THE END OF EVERY MIX: the new song stays steered beat by beat onto the old song's beat until the old song is gone, also after it steps back to its top for the last 32 beats. Before, it ran on at one fixed speed and a song with a live drummer could slide more than half a beat off. In 8 test mixes 9 moments in 10 are now within 2 ms (were within 35 ms), and the worst within 23 ms (was 225 ms)"]],
   ["10.56", "December 25, 2026", ["REAL CLEAN EDITS: add the new \"Stylish Clean Edits\" folder (Add music). Each one is the finished clean copy of a song: its flagged words cut from the voice, the music laid back under them at full level. With Clean on, the app plays the music under each word from it, with nothing muffled, and with the phone locked it plays the clean edit itself instead of dropping the volume at every word. They stay out of your song list"]],
   ["10.55", "December 24, 2026", ["NO GAP BETWEEN APEX BLENDS: songs that sing from their first beat no longer get a drum break slipped in between with the old song's last bars looping. They mix straight from one to the next",
     "KEY CLASHES MIX AGAIN: a pair held under 92% only by clashing keys mixes. The new song's bass and beats come in first; its other instruments rise in smoothly over 8 beats, starting 8 beats after the old song has gone",
