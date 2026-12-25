@@ -1146,7 +1146,7 @@ function readID3(buf) {
       else { id = strAt(u, p, 4); fsz = ver === 4 ? syncsafe(u, p + 4) : be32(u, p + 4); h = 10; }
       if (!/^[A-Z0-9]{3,4}$/.test(id) || fsz <= 0 || p + h + fsz > end) break;
       if (map[id]) out[map[id]] = decText(u.subarray(p + h, p + h + fsz));
-      else if (id === "TXXX") { const v = decText(u.subarray(p + h, p + h + fsz)); const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEAN|BEATS), (.*)$/s.exec(v); if (m) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEAN: "clean", BEATS: "beats" }[m[1]]] = m[2]; }
+      else if (id === "TXXX") { const v = decText(u.subarray(p + h, p + h + fsz)); const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEANOF|CLEAN|BEATS), (.*)$/s.exec(v); if (m) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEANOF: "cleanof", CLEAN: "clean", BEATS: "beats" }[m[1]]] = m[2]; }
       p += h + fsz;
     }
   }
@@ -1170,7 +1170,7 @@ function readMP4(buf) {
       if (inIlst && type === "----") { // iTunes-style custom tags: the Mac's song data on .m4a files (APEX_ANALYSIS and friends)
         let q = p + h, name = "", val = null;
         while (q + 8 <= p + size) { const cs = dv.getUint32(q), ct = strAt(u, q + 4, 4); if (cs < 8) break; if (ct === "name") name = utf8(u.subarray(q + 12, q + cs)); else if (ct === "data") val = utf8(u.subarray(q + 16, q + cs)); q += cs; }
-        const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEAN|BEATS)$/.exec(name); if (m && val != null) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEAN: "clean", BEATS: "beats" }[m[1]]] = val;
+        const m = /^APEX_(EXPLICIT|ANALYSIS|HOOK|DROP|INST|LOOP|CLEANOF|CLEAN|BEATS)$/.exec(name); if (m && val != null) out[{ EXPLICIT: "explicit", ANALYSIS: "apex", HOOK: "hook", DROP: "drop", INST: "inst", LOOP: "loop", CLEANOF: "cleanof", CLEAN: "clean", BEATS: "beats" }[m[1]]] = val;
       } else if (inIlst) {
         const d = p + h;
         if (d + 16 <= p + size && strAt(u, d + 4, 4) === "data") {
@@ -5017,7 +5017,7 @@ function refineTrack(t, buf) {
 }
 
 /* ---------- app state ---------- */
-const st = { hooks: new Map(), loops: new Map(), tracks: new Map(), playlists: [], view: lsGet("cb.view") || "library", sort: lsGet("cb.sort") || { k: "added", dir: -1 }, q: "",
+const st = { hooks: new Map(), cleans: new Map(), loops: new Map(), tracks: new Map(), playlists: [], view: lsGet("cb.view") || "library", sort: lsGet("cb.sort") || { k: "added", dir: -1 }, q: "",
   queue: [], qi: -1, nextI: null, forcedNext: false, played: new Set(), playing: false, queueSource: null, busy: "", history: [],
   queueView: null, cue: [], libOrder: lsGet("cb.libOrder") || null, pendingDelete: null, genres: new Set() };
 const curPl = () => st.playlists.find(p => p.id === st.view) || null;
@@ -5296,7 +5296,7 @@ async function importFiles(files, extra = {}) {
     }
   }
   let roomFull = false;
-  let dups = list.filter(f => !/^hook - /i.test(f.name) && !/\(instrumental\)\.\w+$/i.test(f.name)).map(f => [f, dupOfFile(f)]).filter(([, t]) => t);
+  let dups = list.filter(f => !/^hook - /i.test(f.name) && !/\((instrumental|clean)\)\.\w+$/i.test(f.name)).map(f => [f, dupOfFile(f)]).filter(([, t]) => t);
   let skip = new Set(), repaired = 0, already = 0;
   for (const [f, t] of dups) if (await isBroken(t)) { try { setBusy(`Repairing ${t.title}`); await repairTrack(t, f); skip.add(f); added.push(t); repaired++; } catch (e) {} }
   dups = dups.filter(([f]) => !skip.has(f));
@@ -5312,6 +5312,8 @@ async function importFiles(files, extra = {}) {
       if (oldHook.size === list[i].size) continue;
       st.hooks.delete(oldHook.id); hookBufs.delete(oldHook.id); await dbDel("tracks", oldHook.id).catch(() => {}); await dbDel("audio", oldHook.id).catch(() => {});
     }
+    { const oc = [...st.cleans.values()].find(c => c.fileName === list[i].name); // (10.56) a clean edit already here: kept, unless the Mac made a new one
+      if (oc) { if (oc.size === list[i].size) { already++; continue; } st.cleans.delete(oc.id); await dbDel("tracks", oc.id).catch(() => {}); await dbDel("audio", oc.id).catch(() => {}); } }
     if ([...st.loops.values()].some(h => h.size === list[i].size && (h.link && linkOf.get(list[i]) ? h.link === linkOf.get(list[i]) : h.fileName === list[i].name))) { already++; continue; }   // (10.44: a loop already here is never added twice)
     const have = [...st.tracks.values()].find(t => t.fileName === list[i].name && t.size === list[i].size);
     const older = !have && [...st.tracks.values()].find(t => t.fileName === list[i].name);
@@ -5488,6 +5490,12 @@ async function importOne(f) {
       if (lk) { h.link = lk; sessionAudio.set(id, f); } else await saveAudio(id, buf, f.type); await dbPut("tracks", h); st.hooks.set(id, h); return h;
     }
   }
+  if (tags.cleanof) { // (10.56, Tony 12-25: a finished clean copy of a song, its flagged words cut from the voice and the music laid back
+    // under them at full level: kept apart from the songs, and played in place of the song's words whenever Clean is on)
+    let ci = {}; try { ci = JSON.parse(tags.cleanof); } catch (e) {}
+    if (ci.of) { const c = { id, isCleanEdit: true, cleanOf: ci.of, spans: ci.spans || [], title: tags.title || f.name, fileName: f.name, size: f.size, added: Date.now() };
+      const lk = linkOf.get(f); if (lk) { c.link = lk; sessionAudio.set(id, f); } else await saveAudio(id, buf, f.type); await dbPut("tracks", c); st.cleans.set(id, c); return c; }
+  }
   const t = { id, title: tags.title || fn.title || f.name, artist: tags.artist || fn.artist || "", bpm: parseFloat(tags.bpm) || null, key: parseKey(tags.key),
     bpmAuto: false, keyAuto: false, duration: null, beatOffset: 0, autoIn: 0, autoOut: null, cueIn: null, cueOut: null, added: Date.now(), fileName: f.name, size: f.size };
   if (t.bpm && (t.bpm < 40 || t.bpm > 250)) t.bpm = null;
@@ -5609,6 +5617,7 @@ const CRATE_COLORS = ["var(--red)", "var(--gold)", "var(--cyan)", "var(--violet)
 const plTracks = p => p.ids.map(id => st.tracks.get(id)).filter(Boolean);
 const INST_FOLDER = "Main Instrumentals";
 const libAll = () => [...st.tracks.values()].filter(t => !t.isInst); // My DJ Library: every song except the instrumentals (they have their own folder)
+const cleanEditMap = () => { const m = new Map(); for (const c of st.cleans.values()) if (c.cleanOf && !c.bad) m.set(c.cleanOf, c); return m; };
 const instMap = () => { const m = new Map(); for (const t of st.tracks.values()) if (t.isInst && t.instOf && !t.bad) m.set(t.instOf, t); return m; };   // (10.37: every song uses its instrumental; a dropout in one is repaired from its song, see repairStem)
 const totalTime = list => list.reduce((s, t) => s + (t.duration || 0), 0);
 function fmtLong(sec) { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = String(sec % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; }
@@ -5967,7 +5976,7 @@ function voxFrame() {
   if (!actx) return;
   if (bgMode) { // the screen-locked player can't remove vocals, but it can still silence flagged words
     const d = A(), t = d.track, pos = bgEl.currentTime; let hush = false;
-    if (S.clean && t && scanned(t)) for (const [a, b] of t.explicit) if (pos >= a - 0.15 && pos <= b + 0.1) hush = true;
+    if (S.clean && t && scanned(t) && !(bgCur && bgCur.clean && bgCur.track === t)) for (const [a, b] of t.explicit) if (pos >= a - 0.15 && pos <= b + 0.1) hush = true;
     if (hush !== !!bgHush) { bgHush = hush; applyVol(); }
     return;
   }
@@ -6179,6 +6188,8 @@ const bgStart = t => { const s = t.cueIn ?? t.autoIn ?? 0; return s > 0 && s < (
 const bgEnd = t => Math.min(bgEl.duration || Infinity, t.cueOut ?? t.autoOut ?? Infinity);
 async function bgSource(t) { // what the plain player plays for this song: {url, track, own}, or null if Clean mode can't make it clean
   if (!bgCleanNeeded(t)) { const b = await audioBlob(t.id); return b && b.size ? { url: URL.createObjectURL(b), track: t, own: true } : null; }
+  { const ce = scanned(t) && cleanEditMap().get(t.fileName); // (10.56) its finished clean edit: no word is silenced, the music plays on under it
+    if (ce) { const b = await audioBlob(ce.id).catch(() => null); if (b && b.size) return { url: URL.createObjectURL(b), track: t, own: true, clean: true }; } }
   if (scanned(t)) { // its flagged words silenced inside the MP3 itself
     try { const b = await audioBlob(t.id), u = b && b.size && mp3Silence(await b.arrayBuffer(), t.explicit); if (u) return { url: URL.createObjectURL(new Blob([u], { type: "audio/mpeg" })), track: t, own: true }; } catch (e) {}
   }
@@ -6506,7 +6517,8 @@ async function cleanFromPatch(d, buf, t, spans) { // the Mac's clean patch: the 
   if (d.cleanFor === buf) d.cleanInst = done;
 }
 async function cleanFromInst(d, buf, t, spans) { // the better fix, a moment later: the song's own instrumental under each word
-  const it = instMap().get(t.fileName); if (!it) return t.cleanPatch ? cleanFromPatch(d, buf, t, spans) : undefined;
+  // (10.56: the song's own clean edit first: the very same audio, with the music alone under each word, so it lines up exactly)
+  const it = cleanEditMap().get(t.fileName) || instMap().get(t.fileName); if (!it) return t.cleanPatch ? cleanFromPatch(d, buf, t, spans) : undefined;
   let u = null; try { const b = await audioBlob(it.id); u = b && new Uint8Array(await b.arrayBuffer()); } catch (e) {}
   const fr = u && mp3Frames(u); if (!fr) return;
   let done = 0;
@@ -7140,8 +7152,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.55";
+const APP_VERSION = "10.56";
 const CHANGELOG = [
+  ["10.56", "December 25, 2026", ["REAL CLEAN EDITS: add the new \"Stylish Clean Edits\" folder (Add music). Each one is the finished clean copy of a song: its flagged words cut from the voice, the music laid back under them at full level. With Clean on, the app plays the music under each word from it, with nothing muffled, and with the phone locked it plays the clean edit itself instead of dropping the volume at every word. They stay out of your song list"]],
   ["10.55", "December 24, 2026", ["NO GAP BETWEEN APEX BLENDS: songs that sing from their first beat no longer get a drum break slipped in between with the old song's last bars looping. They mix straight from one to the next",
     "KEY CLASHES MIX AGAIN: a pair held under 92% only by clashing keys mixes. The new song's bass and beats come in first; its other instruments rise in smoothly over 8 beats, starting 8 beats after the old song has gone",
     "PLAY KEEPS PLAYING: the Mac sent a stray pause half a second after Play; a pause right after the music starts is now ignored",
@@ -7863,7 +7876,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) kick
   db = got.d || null; if (!db) st.dbNote = "failed:" + (got.e && (got.e.name || got.e.message) || "unknown"); mark("db");
   try {
     const [tracks, pls] = await Promise.all([dbAll("tracks"), dbAll("playlists")]); mark("read");
-    tracks.forEach(t => (t.isHook ? st.hooks : t.isLoop ? st.loops : st.tracks).set(t.id, t)); st.playlists = pls.sort((a, b) => a.created - b.created);
+    tracks.forEach(t => (t.isHook ? st.hooks : t.isCleanEdit ? st.cleans : t.isLoop ? st.loops : st.tracks).set(t.id, t)); st.playlists = pls.sort((a, b) => a.created - b.created);
   } catch (e) { db = null; }
   const crashed = lsGet("cb.work"); workEnd();
   const had = lsGet("cb.count") || 0;
