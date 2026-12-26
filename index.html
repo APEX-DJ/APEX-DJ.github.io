@@ -2428,7 +2428,8 @@ const _live = new Map();
 function isLive(t) {
   if (!t || t.isInst) return false; if (_live.has(t.id)) return _live.get(t.id);
   const B = prepBeats(t); let v = false;
-  if (B && B.length >= 96) { const w = 32, bp = []; for (let i = 0; i + w < B.length; i += 8) bp.push(60 * w / (B[i + w] - B[i])); bp.sort((a, b) => a - b); v = bp[Math.floor(bp.length * 0.95)] - bp[Math.floor(bp.length * 0.05)] > 1.5; }
+  if (B && B.length >= 96) { const w = 32, bp = []; for (let i = 0; i + w < B.length; i += 8) bp.push(60 * w / (B[i + w] - B[i])); const c = bp.reduce((m, x) => { const n = bp.filter(y => Math.abs(y - x) < 0.12).length; return n > m[1] ? [x, n] : m; }, [0, 0]); bp.sort((a, b) => a - b);
+    v = bp[Math.floor(bp.length * 0.95)] - bp[Math.floor(bp.length * 0.05)] > 1.5 && c[1] / bp.length < 0.6; }   // (10.64: AND it rarely sits on one tempo: under 60% of its 32-beat stretches within 0.12 BPM of its most common tempo. A drum-machine song with one map slip or a section change drifts on paper but sits on one tempo most of the way: those beat-mix again)
   _live.set(t.id, v); return v;
 }
 function prepBeats(t) {   // the song's beat times (seconds, as this app decodes it)
@@ -7267,8 +7268,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.63";
+const APP_VERSION = "10.64";
 const CHANGELOG = [
+  ["10.64", "December 26, 2026", ["NEON BLUE, CORRECTED: only songs that really have a live drummer are neon blue now. Songs that hold one steady tempo most of the way, with just a slip or a section change, beat-mix again"]],
   ["10.63", "December 26, 2026", ["LIVE DRUMMERS IN NEON BLUE: songs played by a live drummer (their tempo drifts more than 1.5 BPM through the song) show in neon blue. They aren't on a true beat grid, so they're left out of beat mixing and fade in and out instead. Settings has the switch to turn that off. NEW: songs added to the Logic Pro folder come into the app by themselves every 15 minutes on the computer"]],
   ["10.62", "December 25, 2026", ["FEWER NEEDLESS FADES: a fade planned while the playing song was still sped up or slowed from the mix before is checked again, and becomes a beat mix once the songs match (2 of 12 mixes in the 1-hour test had faded that way)"]],
   ["10.61", "December 25, 2026", ["MIX ORDER STAYS WHOLE: a list in Best mix order no longer pulls the songs you haven't played yet up front out of order (that opened one set with five fades in a row). The chain of songs that mix into each other stays intact; it starts at a song you haven't played that mixes into the next, and songs played in the last few hours go to the back"]],

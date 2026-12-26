@@ -370,6 +370,7 @@ button{cursor:pointer}
 .mixtag{font:700 10px var(--mono);padding:1px 6px;border-radius:999px;margin-right:4px;white-space:nowrap}
 .list .row.mixgreen{box-shadow:inset 4px 0 0 #22c55e} .list .row.mixorange{box-shadow:inset 4px 0 0 var(--orange)}
 .list .row.mixgreen:not(.xpl) .r-t b{color:#22c55e!important} .list .row.mixorange:not(.xpl) .r-t b{color:var(--orange)!important}
+.list .row.live:not(.xpl) .r-t b{color:#1fd8ff!important;text-shadow:0 0 6px rgba(31,216,255,.55)} .dt b.live{color:#1fd8ff;text-shadow:0 0 6px rgba(31,216,255,.55)}
 .mixlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin:2px 0 8px;opacity:.9} .mixlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .genrebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center;margin:2px 0 6px;max-width:460px} .genrebar .gl{grid-column:1/-1;font-size:12px;opacity:.75}
 .gchip{text-align:center;font-family:inherit;font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;cursor:pointer} .gchip small{opacity:.7;font-weight:500;margin-left:2px} .gchip.on{background:var(--gold);color:#111;border-color:transparent}
@@ -982,6 +983,7 @@ function matchCost(a, b) {
 function mixScore(a, b, rateA = 1) {
   if (!a || !b) return { pct: 0, ok: false, why: "no song" };
   if (!a.bpm || !b.bpm) return { pct: 0, ok: false, why: "tempo unknown" };
+  if (S.liveFade !== false && (isLive(a) || isLive(b))) return { pct: 0, ok: false, live: true, why: "live drummer: fades instead of beat-mixing" };
   const m = bpmMatch(a.bpm * rateA, b.bpm), gap = Math.abs(m.ratio - 1) * 100, halfTime = Math.abs(m.eff - b.bpm) > 0.01;
   const k = compat(a.key, b.key);
   if (gap > Math.max(0.01, S.maxStretch)) return { pct: Math.max(0, Math.round(70 - gap * 3)), ok: false, gap, key: k, why: `${gap.toFixed(1)}% tempo gap` };
@@ -1740,6 +1742,13 @@ function planMix(d) {
 }
 function nextTrack() { return st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null; }
 function planFor(d) {
+  /* (10.62: in the 1-hour Beat mix test, 2 of 12 mixes faded although the pair scored 94% and a key-clash mix: the fade was
+     planned while the playing song was still stretched from the mix before, and kept after its tempo eased back. A planned
+     fade is checked again every 5 seconds and becomes a beat mix as soon as the pair matches.) */
+  if (d.plan && d.plan.fade && S.automix && S.style === "beatmix" && !(mix && mix.pending) && (!d.plan.chk || performance.now() - d.plan.chk > 5000)) {
+    const nt = nextTrack();
+    if (nt && st.fadeNextId !== nt.id && mixScore(d.track, nt, d.el.playbackRate || 1).ok && (d.el.currentTime || 0) < d.plan.start - 2) d.plan = null; else d.plan.chk = performance.now();
+  }
   if (!d.plan) {
     const nt = nextTrack(), sc = mixScore(d.track, nt, d.el.playbackRate || 1);
     if (!S.automix || (nt && st.fadeNextId === nt.id)) d.plan = fadePlan(d);   // (Auto mix off, or you chose to fade into this one at the end)
@@ -2410,6 +2419,17 @@ const CHROME_CLOCK = /\bChrome\//.test(navigator.userAgent);
 function csBuf(buf, h) {
   const n = CHROME_CLOCK && h && +h.cs > 0 ? Math.round(h.cs / 1000 * buf.sampleRate) : 0; if (!n || n >= buf.length) return buf;
   const out = actx.createBuffer(buf.numberOfChannels, buf.length - n, buf.sampleRate); for (let c = 0; c < buf.numberOfChannels; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(n)); return out;
+}
+/* (10.63, Tony 12-26: "The ones that are live drummers, make those a neon blue, so I'll know that they are not authentic beat
+   grid songs, and do not include them in the 91%") A LIVE DRUMMER: the song's tempo drifts by more than 1.5 BPM across it
+   (32-beat stretches, 5th to 95th percentile). Drum-machine songs drift under 0.5. Shown in neon blue; with "Live-drummer songs
+   fade" on (the default) they're left out of beat mixing and fade in and out instead. */
+const _live = new Map();
+function isLive(t) {
+  if (!t || t.isInst) return false; if (_live.has(t.id)) return _live.get(t.id);
+  const B = prepBeats(t); let v = false;
+  if (B && B.length >= 96) { const w = 32, bp = []; for (let i = 0; i + w < B.length; i += 8) bp.push(60 * w / (B[i + w] - B[i])); bp.sort((a, b) => a - b); v = bp[Math.floor(bp.length * 0.95)] - bp[Math.floor(bp.length * 0.05)] > 1.5; }
+  _live.set(t.id, v); return v;
 }
 function prepBeats(t) {   // the song's beat times (seconds, as this app decodes it)
   if (!t || !t.prep || !t.prep.b) return null; if (_prepBeats.has(t.id)) return _prepBeats.get(t.id);
@@ -5082,7 +5102,7 @@ function viewTracks() {
 /* the best-mix order, worked out once per set of songs and settings */
 let mixOrderCache = { key: "", order: [], chained: 0 };
 function mixOrder(ids) {
-  const k = ids.join(",") + "|" + S.mixMin + "|" + S.maxStretch + "|" + [...ids].map(id => { const t = st.tracks.get(id); return t ? (t.bpm || 0).toFixed(2) + (t.key || "") : ""; }).join("");
+  const k = ids.join(",") + "|" + S.mixMin + "|" + S.maxStretch + "|" + (S.liveFade !== false ? "L" : "") + "|" + [...ids].map(id => { const t = st.tracks.get(id); return t ? (t.bpm || 0).toFixed(2) + (t.key || "") : ""; }).join("");
   // (remembered between visits: the app opens straight on your list in mix order, worked out again only when the songs change)
   if (mixOrderCache.key !== k) { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } const hk = (h >>> 0).toString(36) + k.length;
     let saved = null; try { saved = JSON.parse(localStorage.getItem("cb.mixorder") || "null"); } catch (e) {}
@@ -5807,7 +5827,7 @@ function renderList() {
     const sh = (k, label, cls = "") => pl ? `<span class="${cls}">${label}</span>` : `<button type="button" class="${cls}" data-sort="${k}" ${st.sort.k === k ? `data-dir="${st.sort.dir > 0 ? "↑" : "↓"}"` : ""}>${label}</button>`;
     body = `<div class="list" role="list"><div class="lhead"><span>#</span>${sh("title", "Title / Artist")}${sh("bpm", "BPM")}${sh("key", "Key")}${sh("time", "Time", "h-time")}<span></span></div>`
       + list.map((t, i) => (mixView && i === mixOrderCache.chained && i < list.length && i > 0 ? `<div class="mixsep">${S.unmatched === "skip" ? `Below ${S.mixMin}% match: these won't play in auto mix` : `Below ${S.mixMin}%: these play after, highest BPM first, with tempo rides and filter blends`}</div>` : "")
-        + `<div class="row ${t.isInst ? "inst" : ""} ${mixOk.get(t.id) === true ? "mixgreen" : mixOk.get(t.id) === false || (!t.isInst && !t.bpm) ? "mixorange" : ""} ${scanned(t) && t.explicit.length ? "xpl" : ""} ${ref && ref.id === t.id ? "on" : ""} ${st.sel && st.sel.has(t.id) ? "picked" : ""} ${mixView && S.unmatched === "skip" && i >= mixOrderCache.chained && i > 0 ? "dim" : ""}" role="listitem" data-id="${t.id}">
+        + `<div class="row ${t.isInst ? "inst" : ""} ${isLive(t) ? "live" : ""} ${mixOk.get(t.id) === true ? "mixgreen" : mixOk.get(t.id) === false || (!t.isInst && !t.bpm) ? "mixorange" : ""} ${scanned(t) && t.explicit.length ? "xpl" : ""} ${ref && ref.id === t.id ? "on" : ""} ${st.sel && st.sel.has(t.id) ? "picked" : ""} ${mixView && S.unmatched === "skip" && i >= mixOrderCache.chained && i > 0 ? "dim" : ""}" role="listitem" data-id="${t.id}">
         ${st.sel ? `<input class="pick" type="checkbox" data-act="pick" ${st.sel.has(t.id) ? "checked" : ""} aria-label="Select ${esc(t.title)}">` : mineView ? `<span class="r-n grip" role="button" aria-label="Drag to move ${esc(t.title)}" title="Drag to move"><span>${i + 1}</span><i>≡</i></span>` : `<button class="r-n" type="button" data-act="play" aria-label="Play ${esc(t.title)}"><span>${i + 1}</span>${ICON_PLAY}</button>`}
         <button class="r-t" type="button" data-act="${st.sel ? "pick" : "tap"}"><b>${favs.has(t.id) ? `<span class="fav" title="Favorite">♥</span>` : ""}${t.bad ? `<span class="ex" title="This file couldn't be played: delete it and add it again">⚠</span> ` : ""}${esc(nm(t.title))}${scanned(t) && t.explicit.length ? "" : S.clean && scanned(t) ? `<span class="ex ok" title="Checked: no cuss words">✓</span>` : S.clean && !t.isInst && S.cleanUnscanned !== "asis" ? `<span class="ex wait" title="Not checked for cuss words yet: Clean mode plays it with the vocals taken out">not checked</span>` : ""}</b><small>${t.id === nextId ? `<span class="nexttag">${mix ? "MIXING IN" : "NEXT"}</span>` : st.cue.includes(t.id) ? `<span class="nexttag cue">CUE ${st.cue.indexOf(t.id) + 1}</span>` : ""}<span class="mt num dur" title="${scanned(t) && t.explicit.length ? `Explicit: ${t.explicit.length} cuss word${t.explicit.length === 1 ? "" : "s"}${S.clean ? ", taken out by Clean mode" : " (Clean mode takes them out)"}. ` : ""}Length">${scanned(t) && t.explicit.length ? `<i class="xst">✱</i>` : ""}${fmt(t.duration)}</span>${(mixView || mineView) && i > 0 ? mixTagFor(list[i - 1], t, i, mineView) : ""}${t.energy ? `<span class="en" style="--e:${t.energy}" title="Energy ${t.energy} of 10">⚡${t.energy}</span> ` : ""}${esc(nm(t.artist) || "Unknown artist")}</small></button>
         <div class="r-b ${t.bpm ? "" : "none"}" style="--bh:${t.bpm ? Math.round(clamp(230 - (t.bpm - 70) * 2.6, 0, 230)) : 200}" title="${t.bpmAuto ? "Detected automatically" : "From you or the file"}">${t.bpm ? Math.round(t.bpm) : "–"}</div>
@@ -5850,7 +5870,7 @@ function renderPlayerText() {
   decks.forEach(d => {
     const el = $("#deck" + d.i), t = d.track;
     el.classList.toggle("live", !!t); el.classList.toggle("act", d === A());
-    el.querySelector(".dt").innerHTML = t ? `<b class="${t.isInst ? "inst" : scanned(t) && t.explicit.length ? "xpl" : ""}" ${d === A() ? `data-act="nowfind" role="button" tabindex="0" title="Show it in the list"` : ""}>${esc(nm(t.title))}</b>${deckKb(d)}<small>${esc(nm(t.artist))}</small>${d === A() ? `<span class="dact"><button type="button" class="${isFav(t.id) ? "on" : ""}" data-act="nowfav" aria-label="${isFav(t.id) ? "Take out of Favorites" : "Add to Favorites"}" aria-pressed="${isFav(t.id)}">♥</button><button type="button" data-act="nowdel" aria-label="Delete this song from the library" title="Delete from the library">🗑️</button><button type="button" data-act="nowmenu" aria-label="More for the song playing">${ICON_MORE}</button></span>` : ""}` : `<b>Empty</b><small></small>`;
+    el.querySelector(".dt").innerHTML = t ? `<b class="${t.isInst ? "inst" : scanned(t) && t.explicit.length ? "xpl" : isLive(t) ? "live" : ""}" ${d === A() ? `data-act="nowfind" role="button" tabindex="0" title="Show it in the list"` : ""}>${esc(nm(t.title))}</b>${deckKb(d)}<small>${esc(nm(t.artist))}</small>${d === A() ? `<span class="dact"><button type="button" class="${isFav(t.id) ? "on" : ""}" data-act="nowfav" aria-label="${isFav(t.id) ? "Take out of Favorites" : "Add to Favorites"}" aria-pressed="${isFav(t.id)}">♥</button><button type="button" data-act="nowdel" aria-label="Delete this song from the library" title="Delete from the library">🗑️</button><button type="button" data-act="nowmenu" aria-label="More for the song playing">${ICON_MORE}</button></span>` : ""}` : `<b>Empty</b><small></small>`;
   });
   const up = $("#upnext"), cur = A().track, nt = st.nextI != null ? st.tracks.get(st.queue[st.nextI]) : null;
   if (!cur) { up.innerHTML = `<span class="lab">Up next</span><div class="what"><span>Pick a song, or:</span></div><button class="upchg" type="button" data-act="libplay">▶ Play my whole library</button><button class="upchg" type="button" data-act="libfind">Search my whole library</button>`; return; }
@@ -7109,6 +7129,7 @@ function settingsSheet() {
     <div class="opt"><span>Most the tempo may change to match beats</span>${seg("maxStretch", [[0, "Never"], [4, "4%"], [6, "6%"], [8, "8%"]])}<small>Like a turntable, the pitch moves a little with the tempo, so when the new song's notes wouldn't fit at the mixed tempo, the overlap is kept to the beats. After the mix it glides back to its own tempo too slowly to hear. Songs further apart than this blend without syncing.</small></div>
     <div class="opt"><span>After each song, play</span>${seg("nextMode", [["best", "Best mixes first"], ["order", "The next in the list"], ["smart", "The best key and tempo match"], ["shuffle", "A random song"]])}</div>
     <label class="check"><input type="checkbox" id="o-loop" ${S.loop ? "checked" : ""}><span>Repeat all: start the folder over when it ends</span></label>
+    <label class="check"><input type="checkbox" id="o-livefade" ${S.liveFade !== false ? "checked" : ""}><span>Live-drummer songs (neon blue, ${[...st.tracks.values()].filter(isLive).length} in your library) fade in and out instead of beat-mixing</span></label>
     <label class="check"><input type="checkbox" id="o-ease" ${S.easeBack ? "checked" : ""}><span>After a beat-matched mix, drift slowly back to the song's own tempo</span></label>
     <label class="check"><input type="checkbox" id="o-norm" ${S.normalize ? "checked" : ""}><span>Even out volume: play every song at the same loudness</span></label>
     <label class="check"><input type="checkbox" id="o-bass" ${S.bassSwap ? "checked" : ""}><span>Swap the bass in smooth blends so two kick drums never pile up</span></label>
@@ -7121,7 +7142,7 @@ function settingsSheet() {
       computeNext(); renderPlayerText();
     }));
     const ck = (id, k) => s.querySelector(id).addEventListener("change", e => { S[k] = e.target.checked; saveS(); computeNext(); renderPlayerText(); renderTransport(); });
-    ck("#o-loop", "loop"); ck("#o-ease", "easeBack"); ck("#o-bass", "bassSwap");
+    ck("#o-loop", "loop"); { const lf = $("#o-livefade"); if (lf) lf.onchange = () => { S.liveFade = lf.checked; saveS(); mixOrderCache = { key: "", order: [], chained: 0 }; computeNext(); renderList(); renderPlayerText(); }; } ck("#o-ease", "easeBack"); ck("#o-bass", "bassSwap");
     s.querySelector("#o-norm").addEventListener("change", e => { S.normalize = e.target.checked; saveS(); decks.forEach(applyNorm); applyVol(); });
     const dh = s.querySelector("#dropHave");
     if (dh) Promise.all(DROP_LINES.map(([n]) => dbGet("audio", `drop-stylez-${n}`).then(r => !!(r && r.chunks), () => false))).then(h => {
@@ -7246,8 +7267,10 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.61";
+const APP_VERSION = "10.63";
 const CHANGELOG = [
+  ["10.63", "December 26, 2026", ["LIVE DRUMMERS IN NEON BLUE: songs played by a live drummer (their tempo drifts more than 1.5 BPM through the song) show in neon blue. They aren't on a true beat grid, so they're left out of beat mixing and fade in and out instead. Settings has the switch to turn that off. NEW: songs added to the Logic Pro folder come into the app by themselves every 15 minutes on the computer"]],
+  ["10.62", "December 25, 2026", ["FEWER NEEDLESS FADES: a fade planned while the playing song was still sped up or slowed from the mix before is checked again, and becomes a beat mix once the songs match (2 of 12 mixes in the 1-hour test had faded that way)"]],
   ["10.61", "December 25, 2026", ["MIX ORDER STAYS WHOLE: a list in Best mix order no longer pulls the songs you haven't played yet up front out of order (that opened one set with five fades in a row). The chain of songs that mix into each other stays intact; it starts at a song you haven't played that mixes into the next, and songs played in the last few hours go to the back"]],
   ["10.60", "December 25, 2026", ["BEAT MIX ALWAYS: every copy of the app now starts on Beat mix with no surprise effects (one window had come up on the old Vocal lead-in setting, so its mixes weren't beat-matched). If another mix style is ever on, a warning shows under Up next with a one-tap Switch to Beat mix"]],
   ["10.59", "December 25, 2026", ["KEEP-ALIVE, for 24-hour play: once you press play the app checks itself every 2 seconds. If the music stops without you (a song that won't load, an error) it starts again by itself, and a song stuck in place moves on to the next one. Your own pause always wins. Storage check shows how often it stepped in. Also: Stevie B's So Fresh has every \"sexy\" cut in Clean mode"]],
@@ -8058,6 +8081,28 @@ async function linkUse(handle) {   // (tests: link a folder handle the app alrea
   LINK.root = handle; LINK.ok = true; LINK.dirs.clear();
   await dbPut("files", { id: "__linkroot__", handle, name: handle.name, at: Date.now() }); return linkScan();
 }
+/* (10.63, Tony 12-26: "Put what you have done in the DJ app ... I would just keep adding songs to it") NEW SONGS COME IN BY
+   THEMSELVES: every 15 minutes the app looks in the "Logic Pro" folder of your linked music folder and brings in any song it
+   doesn't have yet, into the Logic Pro folder in the app (only on the computer, only once Chrome has your OK, never mid-load). */
+const AUTO_FOLDERS = ["Logic Pro"];
+async function linkScanFolder(name) {
+  if (!LINK.ok || st.busy || !(await linkRootLoad())) return 0;
+  let dir; try { dir = await LINK.root.getDirectoryHandle(name); } catch (e) { return 0; }
+  const have = new Set([...st.tracks.values()].map(t => t.link).filter(Boolean)), files = [];
+  for await (const [fn, h] of dir.entries()) {
+    if (fn.startsWith(".") || h.kind !== "file" || !AUDIO_RX.test(fn) || have.has(name + "/" + fn)) continue;
+    const f = await h.getFile(); linkOf.set(f, name + "/" + fn); files.push(f);
+  }
+  if (!files.length) return 0;
+  const added = await importFiles(files, { noFolder: true, quiet: true }), pre = name + "/";
+  const songs = [...st.tracks.values()].filter(t => t.link && t.link.startsWith(pre));
+  const pl = st.playlists.find(p => p.name.toLowerCase() === name.toLowerCase()) || await createPlaylist(name, []);
+  for (const t of songs) if (!pl.ids.includes(t.id)) pl.ids.push(t.id);
+  await dbPut("playlists", pl); keepScroll(renderList);
+  toast(`${files.length} new song${files.length === 1 ? "" : "s"} in ${name}.`, 5000); return files.length;
+}
+setInterval(() => { if (canLink()) AUTO_FOLDERS.reduce((p, n) => p.then(() => linkScanFolder(n).catch(() => 0)), Promise.resolve()); }, 15 * 60000);
+setTimeout(() => { if (canLink()) AUTO_FOLDERS.forEach(n => linkScanFolder(n).catch(() => 0)); }, 20000);
 async function linkRescan() { if (!(await linkRootLoad())) return linkMusic(); if (!LINK.ok && !(await linkAllow())) return; return linkScan(); }
 async function linkScan() {   // every folder inside becomes an app folder; songs already in the app are just filed, new ones are linked
   ensureCtx(); setBusy(`Reading ${LINK.root.name}…`);
