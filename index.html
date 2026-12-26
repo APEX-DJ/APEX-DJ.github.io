@@ -1,21 +1,5 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#000000">
-<meta name="description" content="DJ Stylez's pro auto-mixing DJ app.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Stylish Entertainment Studios">
-<meta property="og:description" content="DJ Stylez's pro auto-mixing DJ app">
-<meta property="og:url" content="https://apex-dj.github.io/">
-<meta property="og:image" content="https://apex-dj.github.io/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
 <title>Stylish Entertainment Studios DJ APP</title>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-64.png">
@@ -2429,7 +2413,7 @@ function isLive(t) {
   if (!t || t.isInst) return false; if (_live.has(t.id)) return _live.get(t.id);
   const B = prepBeats(t); let v = false;
   if (B && B.length >= 96) { const w = 32, bp = []; for (let i = 0; i + w < B.length; i += 8) bp.push(60 * w / (B[i + w] - B[i])); const c = bp.reduce((m, x) => { const n = bp.filter(y => Math.abs(y - x) < 0.12).length; return n > m[1] ? [x, n] : m; }, [0, 0]); bp.sort((a, b) => a - b);
-    v = bp[Math.floor(bp.length * 0.95)] - bp[Math.floor(bp.length * 0.05)] > 1.5 && c[1] / bp.length < 0.6; }   // (10.64: AND it rarely sits on one tempo: under 60% of its 32-beat stretches within 0.12 BPM of its most common tempo. A drum-machine song with one map slip or a section change drifts on paper but sits on one tempo most of the way: those beat-mix again)
+    v = bp[Math.floor(bp.length * 0.95)] - bp[Math.floor(bp.length * 0.05)] > 1.5 && c[1] / bp.length < 0.7; }   // (10.64: AND it rarely sits on one tempo: under 70% (10.65: was 60%; beat-lock tests slipped up to 28 ms on songs at 0.60 and 0.65) of its 32-beat stretches within 0.12 BPM of its most common tempo. A drum-machine song with one map slip or a section change drifts on paper but sits on one tempo most of the way: those beat-mix again)
   _live.set(t.id, v); return v;
 }
 function prepBeats(t) {   // the song's beat times (seconds, as this app decodes it)
@@ -5579,7 +5563,8 @@ async function importOne(f) {
       setBusy(`Finding tempo and key: ${t.title}`); await new Promise(r => setTimeout(r, 20));
       const an = analyzeBuffer(ab, { hintBpm: t.bpm, skipKey: !!t.key });
       Object.assign(t, { duration: an.duration, beatOffset: an.beatOffset, autoIn: an.autoIn, autoOut: an.autoOut, grid: an.grid, loud: an.loud, fine: 2, rhythm: an.rhythm, energy: an.energy });
-      if (!t.bpm) { t.bpm = an.bpm; t.bpmAuto = true; } else t.bpm = an.bpm; // refined around the tag value
+      const gridTag = (() => { try { return JSON.parse(tags.beats || "{}").grid === 1; } catch (e) { return false; } })();
+      if (!t.bpm) { t.bpm = an.bpm; t.bpmAuto = true; } else if (!(gridTag && Number.isInteger(t.bpm))) t.bpm = an.bpm; // refined around the tag value (10.65: not for a song already locked to a whole-number grid: its tag is exact, and a short song's estimate came out 128.04 for a true 128)
       if (!t.key && an.key) { t.key = an.key; t.keyAuto = true; }
       ok = true;
     } catch (e) {}
@@ -7268,8 +7253,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.64";
+const APP_VERSION = "10.65";
 const CHANGELOG = [
+  ["10.65", "December 26, 2026", ["Songs already locked to a whole-number beat grid (Logic Pro and grid versions) keep their exact tempo when they come in, instead of a near guess like 128.04. Neon blue tightened again after beat-lock tests: songs that sit on one tempo less than 70% of the way stay neon blue and fade"]],
   ["10.64", "December 26, 2026", ["NEON BLUE, CORRECTED: only songs that really have a live drummer are neon blue now. Songs that hold one steady tempo most of the way, with just a slip or a section change, beat-mix again"]],
   ["10.63", "December 26, 2026", ["LIVE DRUMMERS IN NEON BLUE: songs played by a live drummer (their tempo drifts more than 1.5 BPM through the song) show in neon blue. They aren't on a true beat grid, so they're left out of beat mixing and fade in and out instead. Settings has the switch to turn that off. NEW: songs added to the Logic Pro folder come into the app by themselves every 15 minutes on the computer"]],
   ["10.62", "December 25, 2026", ["FEWER NEEDLESS FADES: a fade planned while the playing song was still sped up or slowed from the mix before is checked again, and becomes a beat mix once the songs match (2 of 12 mixes in the 1-hour test had faded that way)"]],
@@ -8257,10 +8243,3 @@ renderSide = function () {
 };
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-samples]"); if (b) { e.preventDefault(); samplesSheet(b.dataset.samples); } });
 </script>
-
-<script>
-/* keeps the app on this device so it opens with no signal (not inside the Claude app's viewer) */
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && window.self === window.top)
-  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-</script>
-</html>
