@@ -1925,6 +1925,18 @@ function freshFirst(list, key = x => x) { // the same order, the freshest songs 
   const g = [[], [], [], []]; for (const x of list) g[playTier(key(x))].push(x);
   return g.filter(x => x.length).length > 1 ? g.flat() : list;
 }
+/* (10.61, Tony 12-25: a list opened on 123, 99, 122, 121 and 125 BPM, five fades in a row. Fresh-first had pulled the never-
+   played songs out of the mix chain and put them up front, so neighbours no longer matched.) In mix order the chain stays whole:
+   songs played in the last few hours go to the back, and the chain starts at the never-played song with the longest run of
+   mixes after it. */
+function freshChain(list, key = x => x) {
+  const tr = x => st.tracks.get(key(x)), keep = list.filter(x => playTier(key(x)) !== 3), late = list.filter(x => playTier(key(x)) === 3);
+  if (keep.length < 3) return keep.concat(late);
+  const ok = keep.map((x, i) => i + 1 < keep.length && mixScore(tr(x), tr(keep[i + 1])).ok), run = new Array(keep.length).fill(0);
+  for (let i = keep.length - 2; i >= 0; i--) run[i] = ok[i] ? run[i + 1] + 1 : 0;   // how many mixes in a row from here
+  const sc = i => run[i] + 3 - playTier(key(keep[i])); let at = 0; keep.forEach((x, i) => { if (sc(i) > sc(at)) at = i; });   // (a song not played in a while counts for 3 extra mixes)
+  return keep.slice(at).concat(keep.slice(0, at), late);
+}
 function pushHistory(id, out) {
   if (!id) return; markPlayed(id); const h = st.history; if (h.length && h[h.length - 1].id === id) h.pop();
   h.push({ id, out: out != null && isFinite(out) ? out : null }); if (h.length > 100) h.shift();
@@ -4946,7 +4958,7 @@ function restoreQueue() { // after a restart: the same list, ready to continue w
   const ids = q.ids.filter(id => st.tracks.has(id)); if (!ids.length) return;
   const cur = q.ids[q.qi]; st.queue = ids; st.qi = Math.max(-1, ids.indexOf(cur));
   // (what's still to come: the freshest songs first)
-  if (S.plSort !== "mine") { const k = st.qi + 1; st.queue = [...ids.slice(0, k), ...freshFirst(ids.slice(k))]; }
+  if (S.plSort !== "mine") { const k = st.qi + 1; st.queue = [...ids.slice(0, k), ...(S.plSort === "mix" ? freshChain(ids.slice(k)) : freshFirst(ids.slice(k)))]; }
   st.queueSource = q.src || null; st.resumeAt = q.pos || 0; st.forcedNext = false;   // (this line was hidden behind the comment above: a reopened app always started its song from the top)
   if (Array.isArray(q.hist)) st.history = q.hist.filter(h => h && st.tracks.has(h.id));
   if (Array.isArray(q.cue)) st.cue = q.cue.filter(id => st.tracks.has(id));
@@ -5076,7 +5088,7 @@ function mixOrder(ids) {
     let saved = null; try { saved = JSON.parse(localStorage.getItem("cb.mixorder") || "null"); } catch (e) {}
     if (saved && saved.h === hk && Array.isArray(saved.order)) mixOrderCache = { key: k, order: saved.order, chained: saved.chained };
     else { const o = bestOrder(ids); mixOrderCache = { key: k, order: o.order, chained: o.chained }; try { localStorage.setItem("cb.mixorder", JSON.stringify({ h: hk, order: o.order, chained: o.chained })); } catch (e) {} } }
-  return freshFirst(mixOrderCache.order.map(id => st.tracks.get(id)).filter(Boolean), t => t.id);
+  return freshChain(mixOrderCache.order.map(id => st.tracks.get(id)).filter(Boolean), t => t.id);
 }
 function orderPl(pl) { // folders: best-mix order (how auto mix plays them), BPM, A to Z, or your own order
   const list = pl.ids.map(id => st.tracks.get(id)).filter(Boolean);
@@ -7234,8 +7246,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.60";
+const APP_VERSION = "10.61";
 const CHANGELOG = [
+  ["10.61", "December 25, 2026", ["MIX ORDER STAYS WHOLE: a list in Best mix order no longer pulls the songs you haven't played yet up front out of order (that opened one set with five fades in a row). The chain of songs that mix into each other stays intact; it starts at a song you haven't played that mixes into the next, and songs played in the last few hours go to the back"]],
   ["10.60", "December 25, 2026", ["BEAT MIX ALWAYS: every copy of the app now starts on Beat mix with no surprise effects (one window had come up on the old Vocal lead-in setting, so its mixes weren't beat-matched). If another mix style is ever on, a warning shows under Up next with a one-tap Switch to Beat mix"]],
   ["10.59", "December 25, 2026", ["KEEP-ALIVE, for 24-hour play: once you press play the app checks itself every 2 seconds. If the music stops without you (a song that won't load, an error) it starts again by itself, and a song stuck in place moves on to the next one. Your own pause always wins. Storage check shows how often it stepped in. Also: Stevie B's So Fresh has every \"sexy\" cut in Clean mode"]],
   ["10.58", "December 25, 2026", ["METRONOME GRID: a song the Mac has moved onto a steady grid at a whole-number BPM (125, never 124.89) plays from that version, with its vocal map, cuss spots, instrumental and clean edit all on the same grid. A grid version is only made when two separate beat finders confirm it holds; your original file is never changed. Add the Stylish Grid Versions folder to pick them up"]],
