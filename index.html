@@ -7253,8 +7253,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.65";
+const APP_VERSION = "10.66";
 const CHANGELOG = [
+  ["10.66", "December 26, 2026", ["Logic Pro songs that get redone replace the old copy in the app by themselves (same name, new file)"]],
   ["10.65", "December 26, 2026", ["Songs already locked to a whole-number beat grid (Logic Pro and grid versions) keep their exact tempo when they come in, instead of a near guess like 128.04. Neon blue tightened again after beat-lock tests: songs that sit on one tempo less than 70% of the way stay neon blue and fade"]],
   ["10.64", "December 26, 2026", ["NEON BLUE, CORRECTED: only songs that really have a live drummer are neon blue now. Songs that hold one steady tempo most of the way, with just a slip or a section change, beat-mix again"]],
   ["10.63", "December 26, 2026", ["LIVE DRUMMERS IN NEON BLUE: songs played by a live drummer (their tempo drifts more than 1.5 BPM through the song) show in neon blue. They aren't on a true beat grid, so they're left out of beat mixing and fade in and out instead. Settings has the switch to turn that off. NEW: songs added to the Logic Pro folder come into the app by themselves every 15 minutes on the computer"]],
@@ -8076,10 +8077,16 @@ const AUTO_FOLDERS = ["Logic Pro"];
 async function linkScanFolder(name) {
   if (!LINK.ok || st.busy || !(await linkRootLoad())) return 0;
   let dir; try { dir = await LINK.root.getDirectoryHandle(name); } catch (e) { return 0; }
-  const have = new Set([...st.tracks.values()].map(t => t.link).filter(Boolean)), files = [];
+  const have = new Map([...st.tracks.values()].filter(t => t.link).map(t => [t.link, t])), files = [];
   for await (const [fn, h] of dir.entries()) {
-    if (fn.startsWith(".") || h.kind !== "file" || !AUDIO_RX.test(fn) || have.has(name + "/" + fn)) continue;
-    const f = await h.getFile(); linkOf.set(f, name + "/" + fn); files.push(f);
+    if (fn.startsWith(".") || h.kind !== "file" || !AUDIO_RX.test(fn)) continue;
+    const old = have.get(name + "/" + fn); let f = null;
+    if (old) {   // (10.66: a song REPLACED by a newer copy under the same name (a Logic Pro redo) comes in again: its old entry goes, its new file is read fresh)
+      f = await h.getFile(); if (!old.size || f.size === old.size || decks.some(d => d.track && d.track.id === old.id)) continue;
+      st.tracks.delete(old.id); _prepBeats.delete(old.id); _live.delete(old.id); await dbDel("tracks", old.id).catch(() => {}); await dbDel("audio", old.id).catch(() => {});
+      for (const p of st.playlists) { const i = p.ids.indexOf(old.id); if (i >= 0) { p.ids.splice(i, 1); await dbPut("playlists", p); } }
+    }
+    f = f || await h.getFile(); linkOf.set(f, name + "/" + fn); files.push(f);
   }
   if (!files.length) return 0;
   const added = await importFiles(files, { noFolder: true, quiet: true }), pre = name + "/";
