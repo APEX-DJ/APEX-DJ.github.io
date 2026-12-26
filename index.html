@@ -828,7 +828,7 @@ function toast(msg, ms = 3800) { // a short note at the bottom: tap it (or its �
 
 /* ---------- settings ---------- */
 const DROP_LINES = [[1, "Gonna make your body rock, rock, rock. It's going down!"], [2, "DJ Stylez throwing it down"], [3, "DJ Stylez, rock rock rock"], [4, "Your beat calibration and adrenaline… You ready? Oh, I'm ready! (take 3)"], [5, "Your planet is being rocked by the sounds of DJ Stylez"], [6, "That's my man DJ Stylez, throwing down"], [7, "Your beat calibration and adrenaline… You ready? Oh, I'm ready! (take 2)"]];
-const S = Object.assign({ automix: true, mixBeats: 150, extras: "every", style: "vocal", flavor: "surprise", mixSpot: "smart", maxStretch: 3, nextMode: "order", loop: true, easeBack: true, bassSwap: true,
+const S = Object.assign({ automix: true, mixBeats: 150, extras: "every", style: "beatmix", flavor: "none", mixSpot: "end", maxStretch: 3, nextMode: "order", loop: true, easeBack: true, bassSwap: true,
   dropEvery: 2, dropVoice: "rocko", dropOn: [1, 2, 3, 4, 5, 6, 7], dropHorn: true, drops: [], vol: 0.8, muted: false, plSort: "bpm", normalize: true, novocals: false, clean: false, cleanUnscanned: "novocal", cleanHow: "drop" }, lsGet("cb.settings") || {});
 if (![216, 150, 120, 96, 64, 48, 32, 24, 16, 8].includes(S.mixBeats)) S.mixBeats = 150;
 if (!S.mixExt) { if (S.mixBeats === 32) S.mixBeats = 64; S.mixExt = 1; }
@@ -845,6 +845,10 @@ if (!S.bpmFirst) Object.assign(S, { maxStretch: 3, bpmFirst: 1 });   // BPM firs
 if (S.v !== 6) Object.assign(S, { style: "vocal", mixBeats: 64, flavor: S.flavor || "surprise", mixSpot: S.mixSpot || "smart", dropEvery: 2, dropVoice: "rocko", dropOn: [1, 2, 3, 4, 5, 6], dropHorn: true, drops: S.drops || [], v: 4 });
 if (S.v !== 7) Object.assign(S, { mixBeats: 150, v: 7 });   // (10.36: mixes run 1 min 30 s to 2 min: 150 beats together by default; saved settings move up once)
 const saveS = () => lsSet("cb.settings", S);
+/* (10.60, Tony 12-25: "the mixing are worse than ever": a window came up on "Vocal lead-in" with surprise effects, the old setting
+   still saved on this device, and every mix skipped the beat-matched engine. Beat mix is Tony's way to mix: every copy of the app
+   starts on it once, and the player shows a warning whenever another style is on.) */
+if (S.styleV !== 1060) { Object.assign(S, { style: "beatmix", flavor: "none", mixSpot: "end", styleV: 1060 }); saveS(); }
 
 /* ---------- storage (IndexedDB, with in-memory fallback) ---------- */
 let db = null;
@@ -5858,7 +5862,8 @@ function renderPlayerText() {
   // THE SAME SONG AGAIN (another version of the one playing, or of one already played): said right here, with a one-tap way out
   const twin = sameSong(cur, nt) ? cur : twinPlayed(nt) ? [...st.played].map(id => st.tracks.get(id)).find(u => u && u.id !== nt.id && sameSong(u, nt)) : null;
   const dup = twin ? `<div class="updup" role="alert"><b>⚠ Same song as ${twin === cur ? "the one playing" : "one already played"}</b><span>This version: ${esc(versionOf(nt))} · ${twin === cur ? "playing" : "played"}: ${esc(versionOf(twin))}</span><div class="updupb"><button class="btn" type="button" data-act="dupskip">Skip it</button><button class="btn danger" type="button" data-act="dupdel">Delete this version…</button></div></div>` : "";
-  up.innerHTML = `<span class="lab">${mix ? "Mixing in" : "Up next"}${cueMore ? ` · ${cueMore} more cued` : ""}${mixNote()}</span>${dup}<div class="what"><b>${esc(nm(nt.title))}${nt.artist ? " · " + esc(nm(nt.artist)) : ""}</b><span class="num">${[nt.bpm ? Math.round(nt.bpm) + " BPM" : "", tempo, keys, semiText(c.semi)].filter(Boolean).join(" · ")}</span></div><span class="badge ${c.level}">${esc(c.label)}</span>${chg}`;
+  const notBeat = S.automix && S.style !== "beatmix" ? `<div class="updup" role="alert"><b>⚠ Mix style: ${esc(STYLES[S.style] || S.style)}, not Beat mix</b><span>Songs won't be beat-matched.</span><div><button class="upchg" type="button" data-act="beatmixOn">Switch to Beat mix</button></div></div>` : "";
+  up.innerHTML = `<span class="lab">${mix ? "Mixing in" : "Up next"}${cueMore ? ` · ${cueMore} more cued` : ""}${mixNote()}</span>${notBeat}${dup}<div class="what"><b>${esc(nm(nt.title))}${nt.artist ? " · " + esc(nm(nt.artist)) : ""}</b><span class="num">${[nt.bpm ? Math.round(nt.bpm) + " BPM" : "", tempo, keys, semiText(c.semi)].filter(Boolean).join(" · ")}</span></div><span class="badge ${c.level}">${esc(c.label)}</span>${chg}`;
 }
 function updateDecks() {
   decks.forEach(d => {
@@ -7229,8 +7234,9 @@ function renderOut() { const n = $("#btName"); if (n) n.textContent = S.lastSink
 renderOut();
 
 /* ---------- versions ---------- */
-const APP_VERSION = "10.59";
+const APP_VERSION = "10.60";
 const CHANGELOG = [
+  ["10.60", "December 25, 2026", ["BEAT MIX ALWAYS: every copy of the app now starts on Beat mix with no surprise effects (one window had come up on the old Vocal lead-in setting, so its mixes weren't beat-matched). If another mix style is ever on, a warning shows under Up next with a one-tap Switch to Beat mix"]],
   ["10.59", "December 25, 2026", ["KEEP-ALIVE, for 24-hour play: once you press play the app checks itself every 2 seconds. If the music stops without you (a song that won't load, an error) it starts again by itself, and a song stuck in place moves on to the next one. Your own pause always wins. Storage check shows how often it stepped in. Also: Stevie B's So Fresh has every \"sexy\" cut in Clean mode"]],
   ["10.58", "December 25, 2026", ["METRONOME GRID: a song the Mac has moved onto a steady grid at a whole-number BPM (125, never 124.89) plays from that version, with its vocal map, cuss spots, instrumental and clean edit all on the same grid. A grid version is only made when two separate beat finders confirm it holds; your original file is never changed. Add the Stylish Grid Versions folder to pick them up"]],
   ["10.57", "December 25, 2026", ["BEATS LOCKED TO THE END OF EVERY MIX: the new song stays steered beat by beat onto the old song's beat until the old song is gone, also after it steps back to its top for the last 32 beats. Before, it ran on at one fixed speed and a song with a live drummer could slide more than half a beat off. In 8 test mixes 9 moments in 10 are now within 2 ms (were within 35 ms), and the worst within 23 ms (was 225 ms)"]],
@@ -7723,6 +7729,7 @@ document.addEventListener("click", e => {
     case "nowmenu": nowSheet(); break;
     case "nowdel": if (A().track) askDelete(A().track.id); break;
     case "nextpick": nextPicker(); break;
+    case "beatmixOn": S.style = "beatmix"; S.flavor = "none"; saveS(); computeNext(); renderPlayerText(); toast("Beat mix on: songs mix beat on beat."); break;
     case "dupskip": { const nt = nextTrack(); if (!nt) break; if (mix && mix.to && mix.to.track && mix.to.track.id === nt.id) cancelMix(); skipUpNext(); toast(`Skipped “${nm(nt.title)}”.`); break; }
     case "dupdel": { const nt = nextTrack(), cur = A().track; if (!nt) break;
       confirmSheet("Delete this version?", `“${nm(nt.title)}” (${versionOf(nt)}) is another version of “${nm(cur ? cur.title : "")}” (${cur ? versionOf(cur) : ""}). Delete it from your library? The one playing stays.`, "Delete this version", async () => {
